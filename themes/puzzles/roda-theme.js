@@ -10,9 +10,9 @@
   const STORAGE_KEY = 'roda-games-theme';
   const ORDER = ['tactile', 'deco', 'phosphor'];
   const LABELS = {
-    tactile: '◆ Tactile',
-    deco: '◆ Deco',
-    phosphor: '◆ Phosphor',
+    tactile: '\u25C6 Tactile',
+    deco: '\u25C6 Deco',
+    phosphor: '\u25C6 Phosphor',
   };
 
   const THEMES = {
