@@ -11,7 +11,9 @@ const doc = resolve(out, 'doc');
 mkdirSync(js);
 mkdirSync(doc);
 
-run('emcmake', ['cmake', '-S', source.dir, '-B', build, '-DCMAKE_BUILD_TYPE=Release']);
+// Upstream targets older browsers than this Emscripten still builds for; WebView2 is far newer than these.
+run('emcmake', ['cmake', '-S', source.dir, '-B', build, '-DCMAKE_BUILD_TYPE=Release',
+    '-DMIN_FIREFOX_VERSION=79', '-DMIN_CHROME_VERSION=85']);
 run('cmake', ['--build', build, '--parallel']);
 
 // Upstream's html folder holds the text of each puzzle's page; only the puzzles the build made get one.
