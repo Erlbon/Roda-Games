@@ -267,7 +267,6 @@ a:hover {
 
 #puzzlecanvas {
   font-family: var(--rg-font) !important;
-  background: var(--rg-canvas-bg);
   outline: none;
 }
 

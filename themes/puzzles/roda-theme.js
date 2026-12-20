@@ -10,9 +10,9 @@
   const STORAGE_KEY = 'roda-games-theme';
   const ORDER = ['tactile', 'deco', 'phosphor'];
   const LABELS = {
-    tactile: 'Look: Tactile Light',
-    deco: 'Look: Roda Deco',
-    phosphor: 'Look: Phosphor',
+    tactile: '◆ Tactile',
+    deco: '◆ Deco',
+    phosphor: '◆ Phosphor',
   };
 
   const THEMES = {
@@ -156,8 +156,8 @@
         1: th.raised,     // COL_LOCKED
         2: th.grid,       // COL_BORDER
         3: th.muted,      // COL_WIRE (unpowered)
-        4: th.info,       // COL_ENDPOINT
-        5: th.accent,     // COL_POWERED
+        4: current === 'phosphor' ? th.purple : th.info, // COL_ENDPOINT (unpowered)
+        5: current === 'phosphor' ? th.good   : th.accent, // COL_POWERED
         6: th.danger,     // COL_BARRIER
         7: th.danger,     // COL_ERR
       };
