@@ -1,0 +1,57 @@
+name: Build packages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  littlejs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/build-littlejs.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: littlejs
+          path: out/littlejs
+
+  puzzles:
+    runs-on: ubuntu-latest
+    container: emscripten/emsdk:7.0.5
+    steps:
+      - uses: actions/checkout@v7
+      - run: apt-get update && apt-get install -y halibut
+      - run: node scripts/build-puzzles.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: puzzles
+          path: out/puzzles
+
+  package:
+    needs: [littlejs, puzzles]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install playwright pillow && playwright install --with-deps chromium
+      - run: python tests/test_pages.py out/littlejs out/puzzles
+      - name: Zip and checksum
+        run: |
+          mkdir release
+          (cd out/littlejs && zip -qr ../../release/Roda-Games-LittleJS.zip .)
+          (cd out/puzzles && zip -qr ../../release/Roda-Games-Puzzles.zip .)
+          cd release && sha256sum *.zip | tee SHA256SUMS.txt && ls -l
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release
