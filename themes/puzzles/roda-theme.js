@@ -388,8 +388,39 @@
         return true;
       }
 
+      // Net: endpoint outline pass (COL_WIRE). The server tile draws two nested COL_WIRE squares:
+      // the larger is its socket plate, the smaller (same centre) becomes a lit amber hub.
+      if (puzzleId === 'net' && fillIdx === 3 && n === 4 && b.w >= 8 && b.h >= 8) {
+        const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+        const prev = window._rodaNetPlate;
+        const isHub = prev && Math.abs(prev.cx - cx) <= 1 && Math.abs(prev.cy - cy) <= 1 && b.w < prev.w;
+        ctx.save();
+        tracePoly(ctx, pts, n);
+        if (isHub) {
+          const g = ctx.createLinearGradient(0, b.y, 0, b.y + b.h);
+          g.addColorStop(0, th.accentHi);
+          g.addColorStop(1, th.accent);
+          ctx.fillStyle = g;
+          ctx.fill();
+          ctx.strokeStyle = th.isLight ? th.text : '#FFFFFF';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = th.isLight ? '#FFFDF8' : '#12171F';
+          ctx.beginPath();
+          ctx.arc(cx + 0.5, cy + 0.5, Math.max(2.5, b.w * 0.16), 0, Math.PI * 2);
+          ctx.fill();
+          window._rodaNetPlate = null;
+        } else {
+          ctx.fillStyle = th.pipeCasing;
+          ctx.fill();
+          window._rodaNetPlate = { cx, cy, w: b.w };
+        }
+        ctx.restore();
+        return true;
+      }
+
       // Net: endpoints (COL_ENDPOINT=4 unpowered, COL_POWERED=5 powered) -> distinct shapes + top-lit depth!
-      if (puzzleId === 'net' && (fillIdx === 4 || fillIdx === 5) && b.w >= 8 && b.h >= 8) {
+      if (puzzleId === 'net' && (fillIdx === 4 || fillIdx === 5) && n === 4 && b.w >= 8 && b.h >= 8) {
         const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
         const r = Math.min(b.w, b.h) * 0.48;
         ctx.save();
@@ -432,23 +463,34 @@
     },
 
     drawLine: (ctx, x1, y1, x2, y2, width, colourIdx, coloursArr) => {
-      if (puzzleId === 'net' && colourIdx === 5 && width >= 2) {
-        const th = THEMES[current];
-        ctx.save();
+      if (puzzleId !== 'net' || width < 2) return false;
+      const th = THEMES[current];
+      const line = (w, col) => {
         ctx.beginPath();
         ctx.moveTo(x1 + 0.5, y1 + 0.5);
         ctx.lineTo(x2 + 0.5, y2 + 0.5);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.lineWidth = width;
-        ctx.strokeStyle = coloursArr[colourIdx];
+        ctx.lineWidth = w;
+        ctx.strokeStyle = col;
         ctx.stroke();
-        ctx.lineWidth = Math.max(1, width * 0.38);
-        ctx.strokeStyle = th.isLight ? '#FFFDF8' : '#FFFFFF';
-        ctx.stroke();
+      };
+      ctx.save();
+      if (colourIdx === 3 && width >= 4) {
+        // Unpowered conduit: dark casing with a lighter core, so pipes read as tubes
+        line(width, th.pipeCasing);
+        line(Math.max(2, width * 0.5), coloursArr[3]);
         ctx.restore();
         return true;
       }
+      if (colourIdx === 5) {
+        // Powered conduit: bold luminous core with a white filament (colour + structure cue)
+        line(width * 1.9, coloursArr[5]);
+        line(Math.max(1, width * 0.6), th.isLight ? '#FFFDF8' : '#FFFFFF');
+        ctx.restore();
+        return true;
+      }
+      ctx.restore();
       return false;
     },
 
