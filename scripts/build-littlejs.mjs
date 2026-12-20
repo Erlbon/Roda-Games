@@ -5,6 +5,7 @@ import { fetchSource, outDir, root } from './source.mjs';
 import { patch2048 } from '../themes/littlejs/patches/2048.mjs';
 import { patchBrickout } from '../themes/littlejs/patches/brickout.mjs';
 import { patchAstroblast } from '../themes/littlejs/patches/astroblast.mjs';
+import { patchSnake } from '../themes/littlejs/patches/snake.mjs';
 
 const source = fetchSource('littlejs');
 const out = outDir('littlejs');
@@ -45,6 +46,16 @@ writeFileSync(resolve(out, 'games.json'), JSON.stringify(catalogue, null, 2) + '
 cpSync(resolve(root, 'themes', 'fonts'), resolve(out, 'fonts'), { recursive: true });
 cpSync(resolve(root, 'themes', 'littlejs', 'roda-theme.css'), resolve(out, 'templates', 'roda-theme.css'));
 cpSync(resolve(root, 'themes', 'littlejs', 'roda-theme.js'), resolve(out, 'templates', 'roda-theme.js'));
+cpSync(resolve(root, 'themes', 'littlejs', 'roda-launcher.css'), resolve(out, 'roda-launcher.css'));
+
+// Theme the launcher index.html with Jost and Roda Deco tokens.
+const indexPath = resolve(out, 'index.html');
+let indexHtml = readFileSync(indexPath, 'utf8');
+indexHtml = indexHtml.replace(
+    '<link rel="stylesheet" href="arcade.css">',
+    '<link rel="stylesheet" href="arcade.css">\n<link rel="stylesheet" href="roda-launcher.css">'
+);
+writeFileSync(indexPath, indexHtml);
 
 const loaderPath = resolve(out, 'templates', 'engineLoader.js');
 let loader = readFileSync(loaderPath, 'utf8');
@@ -68,11 +79,12 @@ fx = fx.replace(
 );
 writeFileSync(fxPath, fx);
 
-// Pilot per-game visual upgrades (Step 2: 2048, Brickout, Astroblast).
+// Per-game visual upgrades (2048, Brickout, Astroblast, Snake).
 const pilotPatches = [
     ['games/2048.html', patch2048],
     ['games/brickout.html', patchBrickout],
     ['games/astroblast.html', patchAstroblast],
+    ['games/snake.html', patchSnake],
 ];
 for (const [rel, fn] of pilotPatches) {
     const file = resolve(out, rel);

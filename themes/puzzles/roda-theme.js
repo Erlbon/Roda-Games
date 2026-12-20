@@ -184,6 +184,43 @@
       };
       if (map[idx] !== undefined) return map[idx];
     }
+    if (puzzleId === 'untangle') {
+      const map = {
+        0: th.bg,         // COL_SYSBACKGROUND
+        1: th.sunken,     // COL_BACKGROUND
+        2: th.info,       // COL_LINE (clear)
+        3: th.danger,     // COL_CROSSEDLINE (crossing — also dashed!)
+        4: th.text,       // COL_OUTLINE
+        5: th.info,       // COL_POINT
+        6: th.accent,     // COL_DRAGPOINT
+        7: th.accentHi,   // COL_CURSORPOINT
+        8: th.good,       // COL_NEIGHBOUR
+        9: th.accent,     // COL_FLASH1
+        10: th.good,      // COL_FLASH2
+      };
+      if (map[idx] !== undefined) return map[idx];
+    }
+    if (puzzleId === 'lightup') {
+      const map = {
+        0: th.sunken,     // COL_BACKGROUND
+        1: th.grid,       // COL_GRID
+        2: th.isLight ? '#2B241E' : '#0B0F16', // COL_BLACK (wall)
+        3: th.accentHi,   // COL_LIGHT (bulb)
+        4: th.isLight ? '#EFE0B8' : '#2C2A22', // COL_LIT (illuminated)
+        5: th.danger,     // COL_ERROR
+        6: th.accent,     // COL_CURSOR
+      };
+      if (map[idx] !== undefined) return map[idx];
+    }
+    if (puzzleId === 'fifteen') {
+      const map = {
+        0: th.raised,     // COL_BACKGROUND
+        1: th.text,       // COL_TEXT
+        2: th.hi,         // COL_HIGHLIGHT
+        3: th.lo,         // COL_LOWLIGHT
+      };
+      if (map[idx] !== undefined) return map[idx];
+    }
     return null;
   }
 
@@ -463,6 +500,21 @@
     },
 
     drawLine: (ctx, x1, y1, x2, y2, width, colourIdx, coloursArr) => {
+      // Untangle: dashed crossing lines (colour + pattern for colour-blind clarity)
+      if (puzzleId === 'untangle' && (colourIdx === 2 || colourIdx === 3)) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x1 + 0.5, y1 + 0.5);
+        ctx.lineTo(x2 + 0.5, y2 + 0.5);
+        ctx.lineCap = 'round';
+        ctx.lineWidth = colourIdx === 3 ? Math.max(1.8, width) : Math.max(1.4, width);
+        if (colourIdx === 3) ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = coloursArr[colourIdx];
+        ctx.stroke();
+        ctx.restore();
+        return true;
+      }
+
       if (puzzleId !== 'net' || width < 2) return false;
       const th = THEMES[current];
       const line = (w, col) => {
@@ -495,9 +547,26 @@
     },
 
     drawCircle: (ctx, x, y, r, fillIdx, outlineIdx, coloursArr) => {
+      const th = THEMES[current];
+      // Untangle: tactile radial-shaded draggable nodes
+      if (puzzleId === 'untangle' && fillIdx >= 5 && fillIdx <= 8 && r >= 3) {
+        ctx.save();
+        const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+        g.addColorStop(0, '#FFFFFF');
+        g.addColorStop(0.45, coloursArr[fillIdx]);
+        g.addColorStop(1, coloursArr[fillIdx]);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x + 0.5, y + 0.5, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = fillIdx === 6 ? 2 : 1.2;
+        ctx.strokeStyle = fillIdx === 6 ? (th.isLight ? th.text : '#FFFFFF') : coloursArr[outlineIdx];
+        ctx.stroke();
+        ctx.restore();
+        return true;
+      }
       // Mines: polished metallic mine orb with crisp top-left specular highlight
       if (puzzleId === 'mines' && fillIdx === 14 && r >= 4) {
-        const th = THEMES[current];
         ctx.save();
         const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
         g.addColorStop(0, th.isLight ? '#5A5248' : '#7A88A1');
