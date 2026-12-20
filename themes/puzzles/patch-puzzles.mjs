@@ -50,25 +50,64 @@ export function patchPuzzlesSource(sourceDir) {
   if (!lib.includes(drawLineOld)) throw new Error('emcclib.js js_canvas_draw_line marker not found');
   lib = lib.replace(drawLineOld, drawLineNew);
 
+  const drawPolyOld = `    js_canvas_draw_poly: function(dr, pointptr, npoints, fill, outline) {
+        ctx.beginPath();`;
+  const drawPolyNew = `    js_canvas_draw_poly: function(dr, pointptr, npoints, fill, outline) {
+        if (window.RodaPuzzleTheme && window.RodaPuzzleTheme.drawPoly) {
+            var pts = new Array(npoints * 2);
+            for (var pi = 0; pi < npoints; pi++) {
+                pts[pi * 2] = getValue(pointptr + 8 * pi, 'i32');
+                pts[pi * 2 + 1] = getValue(pointptr + 8 * pi + 4, 'i32');
+            }
+            if (window.RodaPuzzleTheme.drawPoly(ctx, pts, npoints, fill, outline, colours))
+                return;
+        }
+        ctx.beginPath();`;
+  if (!lib.includes(drawPolyOld)) throw new Error('emcclib.js js_canvas_draw_poly marker not found');
+  lib = lib.replace(drawPolyOld, drawPolyNew);
+
+  const drawCircleOld = `    js_canvas_draw_circle: function(dr, x, y, r, fill, outline) {
+        ctx.beginPath();`;
+  const drawCircleNew = `    js_canvas_draw_circle: function(dr, x, y, r, fill, outline) {
+        if (window.RodaPuzzleTheme && window.RodaPuzzleTheme.drawCircle &&
+            window.RodaPuzzleTheme.drawCircle(ctx, x, y, r, fill, outline, colours))
+            return;
+        ctx.beginPath();`;
+  if (!lib.includes(drawCircleOld)) throw new Error('emcclib.js js_canvas_draw_circle marker not found');
+  lib = lib.replace(drawCircleOld, drawCircleNew);
+
   writeFileSync(libPath, lib);
 
-  // 2. Patch emccpre.js to expose a clean live-redraw hook for switching themes without losing state.
+  // 2. Patch emccpre.js to expose live redraw + modern viewport auto-scaling on init.
   const prePath = resolve(sourceDir, 'emccpre.js');
   let pre = readFileSync(prePath, 'utf8').replace(/\r\n/g, '\n');
-  const resizeAnchor = `var resize_puzzle = Module.cwrap('resize_puzzle',`;
-  if (!pre.includes(resizeAnchor)) throw new Error('emccpre.js resize_puzzle marker not found');
+  const restoreAnchor = `var restore_puzzle_size = Module.cwrap('restore_puzzle_size',`;
+  if (!pre.includes(restoreAnchor)) throw new Error('emccpre.js restore_puzzle_size marker not found');
   pre = pre.replace(
-    `var restore_puzzle_size = Module.cwrap('restore_puzzle_size',`,
+    restoreAnchor,
     `window._rodaRedrawPuzzle = function() {
             if (!onscreen_canvas) return;
             var dpr = window.devicePixelRatio || 1;
             resize_puzzle(Math.round(onscreen_canvas.width / dpr), Math.round(onscreen_canvas.height / dpr));
         };
-        var restore_puzzle_size = Module.cwrap('restore_puzzle_size',`
+        window._rodaResizePuzzle = function(w, h) {
+            if (!onscreen_canvas) return;
+            resize_puzzle(Math.round(w), Math.round(h));
+        };
+        ${restoreAnchor}`
+  );
+  const postInitAnchor = `function post_init() {`;
+  if (!pre.includes(postInitAnchor)) throw new Error('emccpre.js post_init marker not found');
+  pre = pre.replace(
+    postInitAnchor,
+    `${postInitAnchor}
+    if (window.RodaPuzzleTheme && window.RodaPuzzleTheme.onPostInit) {
+        window.RodaPuzzleTheme.onPostInit(onscreen_canvas);
+    }`
   );
   writeFileSync(prePath, pre);
 
-  // 3. Patch html/jspage.pl to load roda-theme.css + roda-theme.js on every generated puzzle page.
+  // 3. Patch html/jspage.pl to load roda-theme.css + roda-theme.js and use Roda's CreditLine.
   const plPath = resolve(sourceDir, 'html', 'jspage.pl');
   let pl = readFileSync(plPath, 'utf8').replace(/\r\n/g, '\n');
   const headAnchor = `<script defer type="text/javascript" src="\${jspath}\${filename}.js"></script>`;
@@ -79,5 +118,11 @@ export function patchPuzzlesSource(sourceDir) {
 <script type="text/javascript" src="\${jspath}roda-theme.js"></script>
 ${headAnchor}`
   );
+
+  const subHeadingOld = `<h2 align=center>from Simon Tatham's Portable Puzzle Collection</h2>`;
+  const subHeadingNew = `<p class="roda-credit">Based on <a href="https://www.chiark.greenend.org.uk/~sgtatham/puzzles/" target="_blank" rel="noopener">Portable Puzzle Collection</a> by Simon Tatham</p>`;
+  if (!pl.includes(subHeadingOld)) throw new Error('jspage.pl subheading marker not found');
+  pl = pl.replace(subHeadingOld, subHeadingNew);
+
   writeFileSync(plPath, pl);
 }

@@ -21,7 +21,10 @@
       bg: '#171C27',
       sunken: '#10151D',
       raised: '#222B3D',
-      hi: '#3C4A66',
+      raisedTop: '#303C56',
+      raisedBot: '#1A2232',
+      pipeCasing: '#2A354D',
+      hi: '#455473',
       lo: '#0B0F16',
       grid: '#313B4F',
       gridStrong: '#E8A33D',
@@ -39,10 +42,13 @@
     tactile: {
       isLight: true,
       bg: '#F4EFE4',
-      sunken: '#E6DEC9',
+      sunken: '#E4DAC6',
       raised: '#FFFDF8',
+      raisedTop: '#FFFFFF',
+      raisedBot: '#E6DCCB',
+      pipeCasing: '#9D8E78',
       hi: '#FFFFFF',
-      lo: '#B7A993',
+      lo: '#B2A38C',
       grid: '#BEB09B',
       gridStrong: '#2B241E',
       text: '#221E1A',
@@ -61,6 +67,9 @@
       bg: '#0C1221',
       sunken: '#060A14',
       raised: '#14223D',
+      raisedTop: '#1E335A',
+      raisedBot: '#0C1528',
+      pipeCasing: '#1C3054',
       hi: '#2CE6FF',
       lo: '#04070E',
       grid: '#1E3A5F',
@@ -96,10 +105,8 @@
   let current = resolveInitialTheme();
   document.documentElement.setAttribute('data-roda-theme', current);
 
-  // Detect puzzle slug from filename (e.g. "mines", "net", "solo")
   const puzzleId = (location.pathname.match(/\/([^/]+)\.html$/i) || [])[1] || '';
 
-  // Keep raw upstream colours so switching looks live remaps cleanly
   const rawColours = [];
   let coloursRef = null;
 
@@ -152,14 +159,14 @@
     }
     if (puzzleId === 'net') {
       const map = {
-        0: th.sunken,     // COL_BACKGROUND
-        1: th.raised,     // COL_LOCKED
-        2: th.grid,       // COL_BORDER
-        3: th.muted,      // COL_WIRE (unpowered)
-        4: current === 'phosphor' ? th.purple : th.info, // COL_ENDPOINT (unpowered)
-        5: current === 'phosphor' ? th.good   : th.accent, // COL_POWERED
-        6: th.danger,     // COL_BARRIER
-        7: th.danger,     // COL_ERR
+        0: th.sunken,                                       // COL_BACKGROUND
+        1: th.raised,                                       // COL_LOCKED
+        2: th.grid,                                         // COL_BORDER
+        3: th.muted,                                        // COL_WIRE (unpowered)
+        4: current === 'phosphor' ? th.purple : th.info,    // COL_ENDPOINT (unpowered)
+        5: current === 'phosphor' ? th.good   : th.accent,  // COL_POWERED
+        6: th.danger,                                       // COL_BARRIER
+        7: th.danger,                                       // COL_ERR
       };
       if (map[idx] !== undefined) return map[idx];
     }
@@ -180,7 +187,6 @@
     return null;
   }
 
-  // Semantic fallback remapper for all other 37 puzzles
   function remapColour(idx, rawHex) {
     const th = THEMES[current];
     const override = pilotColour(idx, th);
@@ -194,7 +200,6 @@
     const sat = max === 0 ? 0 : (max - min) / max;
     const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
-    // Achromatic greys / black / white
     if (sat < 0.14) {
       if (lum < 0.15) return th.text;
       if (lum > 0.90) return th.isLight ? th.raised : th.hi;
@@ -203,7 +208,6 @@
       return th.muted;
     }
 
-    // Chromatic hues -> cohesive theme accents
     if (r > g * 1.4 && r > b * 1.4) return th.danger;
     if (g > r * 1.3 && g > b * 1.3) return th.good;
     if (b > r * 1.3 && b > g * 1.2) return th.info;
@@ -238,7 +242,26 @@
     }
   }
 
-  // Hook API called by patched emcclib.js
+  function polyBounds(pts, n) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const x = pts[i * 2], y = pts[i * 2 + 1];
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+    return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  }
+
+  function tracePoly(ctx, pts, n) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0] + 0.5, pts[1] + 0.5);
+    for (let i = 1; i < n; i++) ctx.lineTo(pts[i * 2] + 0.5, pts[i * 2 + 1] + 0.5);
+    ctx.closePath();
+  }
+
+  // Hook API called by patched emcclib.js & emccpre.js
   window.RodaPuzzleTheme = {
     get: () => current,
     set: setTheme,
@@ -247,50 +270,168 @@
       setTheme(next);
       return next;
     },
+    onPostInit: (canvas) => {
+      // Scale tiny 2004-era default puzzle canvases (e.g. 240-320px) up to a comfortable modern size.
+      if (!canvas || typeof window._rodaResizePuzzle !== 'function') return;
+      const dpr = window.devicePixelRatio || 1;
+      const cssW = canvas.width / dpr;
+      const cssH = canvas.height / dpr;
+      const maxAvailW = Math.min(540, Math.max(300, window.innerWidth - 72));
+      const maxAvailH = Math.min(540, Math.max(300, window.innerHeight - 220));
+      if (cssW > 0 && cssH > 0 && cssW < maxAvailW * 0.85 && cssH < maxAvailH * 0.85) {
+        const factor = Math.min(maxAvailW / cssW, maxAvailH / cssH, 2.1);
+        if (factor > 1.15) {
+          window._rodaResizePuzzle(cssW * factor, cssH * factor);
+        }
+      }
+    },
     onSetColour: (coloursArr, idx, rawStr) => {
       coloursRef = coloursArr;
       rawColours[idx] = rawStr;
       return remapColour(idx, rawStr);
     },
-    // Strictly bounded draw helpers (never paint outside x,y,w,h so dirty-rect updates leave no trails!)
+
+    // Strictly bounded draw helpers (never paint outside primitive bounds -> zero dirty-rect trails)
     drawRect: (ctx, x, y, w, h, colourIdx, coloursArr) => {
       const th = THEMES[current];
       const fill = coloursArr[colourIdx];
 
-      // Mines: crisp top-lit raised bevel on covered cells (colourIdx === 0)
-      if (puzzleId === 'mines' && colourIdx === 0 && w >= 12 && h >= 12 && w <= 64 && h <= 64) {
-        const g = ctx.createLinearGradient(x, y, x, y + h);
-        g.addColorStop(0, th.isLight ? '#FFFDF9' : (current === 'phosphor' ? '#1B2D52' : '#2B364E'));
-        g.addColorStop(1, fill);
-        ctx.fillStyle = g;
-        ctx.fillRect(x, y, w, h);
-        // Subtle top highlight inside bounds
-        ctx.fillStyle = th.isLight ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.14)';
-        ctx.fillRect(x + 1, y + 1, Math.max(0, w - 2), 1.5);
-        return true;
-      }
-
-      // Solo: subtle grid line softening for thin internal lines vs bold 3x3 borders
+      // Solo: crisp softened internal grid lines vs strong 3x3 borders
       if (puzzleId === 'solo' && colourIdx === 2 && (w === 1 || h === 1)) {
         ctx.fillStyle = th.grid;
         ctx.fillRect(x, y, w, h);
         return true;
       }
 
-      // Net: give powered pipes & server subtle inner specular highlight strictly inside rect
-      if (puzzleId === 'net' && colourIdx === 5 && w >= 3 && h >= 3) {
-        ctx.fillStyle = fill;
+      // Net: rich metallic pipe casing + bright double-core powered conduits
+      if (puzzleId === 'net' && (colourIdx === 3 || colourIdx === 5)) {
+        const isPowered = colourIdx === 5;
+        const isSquareHub = Math.abs(w - h) <= 2 && w >= 10;
+        if (isSquareHub) {
+          // Server hub or endpoint square: raised top-lit Deco hub with bright core
+          ctx.save();
+          const g = ctx.createLinearGradient(x, y, x, y + h);
+          g.addColorStop(0, isPowered ? th.accentHi : th.raisedTop);
+          g.addColorStop(1, isPowered ? fill : th.raisedBot);
+          ctx.fillStyle = g;
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = isPowered ? (th.isLight ? th.text : '#FFFFFF') : th.gridStrong;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x + 0.75, y + 0.75, Math.max(0, w - 1.5), Math.max(0, h - 1.5));
+          // Glowing center pip on server hub
+          ctx.fillStyle = isPowered ? (th.isLight ? '#FFFDF8' : '#12171F') : th.accent;
+          ctx.beginPath();
+          ctx.arc(x + w / 2, y + h / 2, Math.max(2.5, Math.min(w, h) * 0.2), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          return true;
+        }
+        // Wire arm: outer pipe casing + inner core (+ luminous filament when powered)
+        ctx.save();
+        ctx.fillStyle = th.pipeCasing;
         ctx.fillRect(x, y, w, h);
-        ctx.fillStyle = th.isLight ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.55)';
-        if (w > h) ctx.fillRect(x + 1, y + h * 0.35, Math.max(0, w - 2), Math.max(1, h * 0.25));
-        else if (h > w) ctx.fillRect(x + w * 0.35, y + 1, Math.max(1, w * 0.25), Math.max(0, h - 2));
+        const inset = Math.max(1, Math.min(w, h) * 0.22);
+        if (w >= h && h >= 3) {
+          ctx.fillStyle = fill;
+          ctx.fillRect(x, y + inset, w, Math.max(1.5, h - inset * 2));
+          if (isPowered) {
+            ctx.fillStyle = th.isLight ? 'rgba(255,253,248,0.75)' : 'rgba(255,255,255,0.75)';
+            ctx.fillRect(x, y + h * 0.4, w, Math.max(1, h * 0.22));
+          }
+        } else if (h > w && w >= 3) {
+          ctx.fillStyle = fill;
+          ctx.fillRect(x + inset, y, Math.max(1.5, w - inset * 2), h);
+          if (isPowered) {
+            ctx.fillStyle = th.isLight ? 'rgba(255,253,248,0.75)' : 'rgba(255,255,255,0.75)';
+            ctx.fillRect(x + w * 0.4, y, Math.max(1, w * 0.22), h);
+          }
+        } else {
+          ctx.fillStyle = fill;
+          ctx.fillRect(x, y, w, h);
+        }
+        ctx.restore();
         return true;
       }
 
-      return false; // fall back to default ctx.fillRect
+      return false;
     },
+
+    drawPoly: (ctx, pts, n, fillIdx, outlineIdx, coloursArr) => {
+      const th = THEMES[current];
+      const b = polyBounds(pts, n);
+
+      // Mines: rich top-lit raised bevelled tiles vs sunken revealed tiles
+      if (puzzleId === 'mines' && (fillIdx === 0 || fillIdx === 1) && b.w >= 10 && b.h >= 10) {
+        ctx.save();
+        tracePoly(ctx, pts, n);
+        if (fillIdx === 0) {
+          // Covered raised tile: top-to-bottom material gradient + clipped top specular
+          const g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+          g.addColorStop(0, th.raisedTop);
+          g.addColorStop(1, th.raisedBot);
+          ctx.fillStyle = g;
+          ctx.fill();
+          ctx.clip();
+          ctx.fillStyle = th.isLight ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.16)';
+          ctx.fillRect(b.x, b.y, b.w, Math.max(1.5, b.h * 0.1));
+          ctx.fillStyle = th.isLight ? 'rgba(43,36,30,0.12)' : 'rgba(0,0,0,0.34)';
+          ctx.fillRect(b.x, b.y + b.h - Math.max(1.5, b.h * 0.1), b.w, Math.max(1.5, b.h * 0.1));
+        } else {
+          // Revealed sunken tile: subtle inset shadow at top
+          ctx.fillStyle = th.sunken;
+          ctx.fill();
+          ctx.clip();
+          ctx.fillStyle = th.isLight ? 'rgba(43,36,30,0.06)' : 'rgba(0,0,0,0.22)';
+          ctx.fillRect(b.x, b.y, b.w, 1.5);
+        }
+        ctx.restore();
+        return true;
+      }
+
+      // Net: endpoints (COL_ENDPOINT=4 unpowered, COL_POWERED=5 powered) -> distinct shapes + top-lit depth!
+      if (puzzleId === 'net' && (fillIdx === 4 || fillIdx === 5) && b.w >= 8 && b.h >= 8) {
+        const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+        const r = Math.min(b.w, b.h) * 0.48;
+        ctx.save();
+        if (fillIdx === 5) {
+          // Powered endpoint: 45-degree rotated lit jewel diamond (shape + colour cue!)
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - r);
+          ctx.lineTo(cx + r, cy);
+          ctx.lineTo(cx, cy + r);
+          ctx.lineTo(cx - r, cy);
+          ctx.closePath();
+          const g = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
+          g.addColorStop(0, th.accentHi);
+          g.addColorStop(1, coloursArr[5]);
+          ctx.fillStyle = g;
+          ctx.fill();
+          ctx.strokeStyle = th.isLight ? th.text : '#FFFFFF';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          // Inner luminous core
+          ctx.fillStyle = th.isLight ? '#FFFDF8' : '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(cx, cy, Math.max(2, r * 0.26), 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Unpowered endpoint: crisp framed hollow socket
+          const pad = Math.max(1, r * 0.12);
+          const x = b.x + pad, y = b.y + pad, w = b.w - pad * 2, h = b.h - pad * 2;
+          ctx.fillStyle = th.raised;
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeStyle = coloursArr[4];
+          ctx.lineWidth = Math.max(2, r * 0.22);
+          ctx.strokeRect(x + 1, y + 1, Math.max(0, w - 2), Math.max(0, h - 2));
+        }
+        ctx.restore();
+        return true;
+      }
+
+      return false;
+    },
+
     drawLine: (ctx, x1, y1, x2, y2, width, colourIdx, coloursArr) => {
-      // Net powered wires: draw casing + bright inner core (colour + structure cue)
       if (puzzleId === 'net' && colourIdx === 5 && width >= 2) {
         const th = THEMES[current];
         ctx.save();
@@ -310,9 +451,26 @@
       }
       return false;
     },
+
+    drawCircle: (ctx, x, y, r, fillIdx, outlineIdx, coloursArr) => {
+      // Mines: polished metallic mine orb with crisp top-left specular highlight
+      if (puzzleId === 'mines' && fillIdx === 14 && r >= 4) {
+        const th = THEMES[current];
+        ctx.save();
+        const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+        g.addColorStop(0, th.isLight ? '#5A5248' : '#7A88A1');
+        g.addColorStop(1, coloursArr[14]);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x + 0.5, y + 0.5, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return true;
+      }
+      return false;
+    },
   };
 
-  // Mount Look switcher button in #gamemenu
   function mountLookButton() {
     const ul = document.querySelector('#gamemenu > ul');
     if (!ul || document.getElementById('roda-look-btn')) return;

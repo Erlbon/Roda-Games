@@ -132,6 +132,19 @@ h2 {
   text-align: center;
 }
 
+/* Roda standard CreditLine (matches Roda.Common/CreditLine.cs: 12px Jost, project link in accent) */
+.roda-credit {
+  margin: 2px 0 12px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--rg-muted);
+  text-align: center;
+}
+.roda-credit a {
+  color: var(--rg-accent);
+  font-weight: 600;
+}
+
 hr {
   border: 0;
   border-top: 3px double var(--rg-line-hi);

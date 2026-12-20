@@ -256,6 +256,24 @@ html, body {
   display: inline-block;
 }
 
+/* Roda standard CreditLine (matches Roda.Common/CreditLine.cs) */
+.roda-credit-line {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rg-line);
+  font: 400 12px/1.3 var(--rg-font);
+  color: var(--rg-muted);
+  text-align: center;
+}
+.roda-credit-line a {
+  color: var(--rg-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.roda-credit-line a:hover {
+  text-decoration: underline;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #littlejs-menus *,
   #roda-theme-pill {

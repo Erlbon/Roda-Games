@@ -167,6 +167,20 @@
       btn.blur();
     });
     document.body.appendChild(btn);
+
+    // Attach Roda CreditLine to the title menu panel when it appears
+    const attachCredit = () => {
+      const titlePanel = document.querySelector('#littlejs-menus .ljs-menu-panel[data-menu-id="title"]');
+      if (titlePanel && !titlePanel.querySelector('.roda-credit-line')) {
+        const credit = document.createElement('div');
+        credit.className = 'roda-credit-line';
+        credit.innerHTML = 'Based on <a href="https://github.com/KilledByAPixel/LittleJSArcade" target="_blank" rel="noopener">LittleJS Arcade</a> by Frank Force';
+        titlePanel.appendChild(credit);
+      }
+    };
+    attachCredit();
+    const obs = new MutationObserver(attachCredit);
+    obs.observe(document.body, { childList: true, subtree: true });
   }
 
   if (document.readyState === 'loading') {

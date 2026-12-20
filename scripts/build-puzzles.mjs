@@ -26,7 +26,7 @@ for (const name of names)
     for (const ext of ['js', 'wasm']) copyFileSync(resolve(build, `${name}.${ext}`), resolve(js, `${name}.${ext}`));
 
 const footer = resolve(root, 'work', 'footer.html');
-writeFileSync(footer, "<p align=\"center\"><small>From Simon Tatham's Portable Puzzle Collection, MIT licence.</small></p>\n");
+writeFileSync(footer, '<p class="roda-credit">Based on <a href="https://www.chiark.greenend.org.uk/~sgtatham/puzzles/" target="_blank" rel="noopener">Portable Puzzle Collection</a> by Simon Tatham</p>\n');
 run('perl', [resolve(source.dir, 'html', 'jspage.pl'), footer, ...names.map(n => resolve(source.dir, 'html', `${n}.html`))], js);
 
 // Copy Roda-Games offline Jost font and shared theme layer.
@@ -67,7 +67,7 @@ writeFileSync(resolve(out, 'index.html'), `<!DOCTYPE html>
 </head>
 <body>
 <h1>Puzzles</h1>
-<h2>Simon Tatham's Portable Puzzle Collection</h2>
+<p class="roda-credit">Based on <a href="https://www.chiark.greenend.org.uk/~sgtatham/puzzles/" target="_blank" rel="noopener">Portable Puzzle Collection</a> by Simon Tatham</p>
 <hr>
 <ul class="grid">
 ${catalogue.map(g => `<li><a href="${g.page}">${g.name}</a></li>`).join('\n')}
