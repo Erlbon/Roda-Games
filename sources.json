@@ -2,7 +2,7 @@
   "littlejs": {
     "repo": "https://github.com/KilledByAPixel/LittleJSArcade.git",
     "commit": "d9d874adc8e898d31b7d6689c9c25974e191d983",
-    "leaveOut": []
+    "leaveOut": ["pucMan.html", "tetrix.html", "floppyBird.html"]
   },
   "puzzles": {
     "repo": "https://git.tartarus.org/simon/puzzles.git",
