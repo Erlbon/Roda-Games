@@ -45,6 +45,7 @@ jobs:
           python-version: "3.13"
       - run: pip install playwright pillow && playwright install --with-deps chromium
       - run: python tests/test_pages.py out/littlejs out/puzzles
+      - run: node scripts/cards.mjs out/littlejs out/puzzles
       - name: Zip and checksum
         run: |
           mkdir release
