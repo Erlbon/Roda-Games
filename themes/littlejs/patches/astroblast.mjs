@@ -1,8 +1,8 @@
 // Pilot visual upgrade for LittleJS Astroblast:
-// Dual/triple Roda looks (Deco, Tactile celestial chart, Phosphor vector),
+// Dual/triple Roda looks (Deco, Metal Light star chart, Phosphor vector),
 // faceted inner-lined asteroids, crisp hull & thruster accent, plasma bolts,
 // double-line Deco arena frame & clean Jost HUD.
-export function patchAstroblast(html) {
+export default function (html) {
   let out = html.replace(/\r\n/g, '\n');
 
   // 1. Ship.render()
@@ -40,7 +40,7 @@ export function patchAstroblast(html) {
     {
         const theme = RodaTheme.get();
         const edgeCol = theme === 'phosphor' ? RodaTheme.color('danger')
-                      : theme === 'tactile'  ? RodaTheme.hex('#E8DEC8')
+                      : theme === 'tactile'  ? RodaTheme.hex('#DDE1E8')
                                              : RodaTheme.hex('#A7B5CE');
         const innerCol = theme === 'phosphor' ? RodaTheme.color('accent', .5)
                        : theme === 'tactile'  ? RodaTheme.color('accent', .55)
@@ -62,7 +62,7 @@ export function patchAstroblast(html) {
   const grReplace = `function gameRender()
 {
     const theme = RodaTheme.get();
-    // Space backdrop tailored to each of the 3 looks (Tactile uses nocturnal star-chart indigo)
+    // Space backdrop tailored to each of the 3 looks (Metal Light keeps a star-chart indigo)
     const spaceCol = theme === 'phosphor' ? RodaTheme.hex('#05070E')
                    : theme === 'tactile'  ? RodaTheme.hex('#1E2532')
                                           : RodaTheme.hex('#10151E');

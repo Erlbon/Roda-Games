@@ -38,19 +38,19 @@
 }
 
 :root[data-theme="light"] {
-  --bg: #EBE3D5 !important;
-  --bg-2: #F6F1E7 !important;
-  --panel: #F6F1E7 !important;
-  --panel-2: #E6DEC9 !important;
-  --border: #BCAE99 !important;
-  --text: #221E1A !important;
-  --muted: #5F5448 !important;
-  --accent: #C85A32 !important;
-  --accent-bg: rgba(200, 90, 50, 0.14) !important;
-  --chip-bg: #E6DEC9 !important;
-  --chip-text: #221E1A !important;
-  --tile-base: #FFFDF8 !important;
-  --tile-border: #BCAE99 !important;
+  --bg: #D9DCE1 !important;
+  --bg-2: #F0F1F3 !important;
+  --panel: #F0F1F3 !important;
+  --panel-2: #E4E6EA !important;
+  --border: #8E949C !important;
+  --text: #1D2330 !important;
+  --muted: #5A616C !important;
+  --accent: #3C5F86 !important;
+  --accent-bg: rgba(60, 95, 134, 0.14) !important;
+  --chip-bg: #E4E6EA !important;
+  --chip-text: #1D2330 !important;
+  --tile-base: #FFFFFF !important;
+  --tile-border: #AEB3BB !important;
 }
 
 body {

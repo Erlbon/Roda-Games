@@ -1,11 +1,8 @@
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { fetchSource, outDir, root } from './source.mjs';
-import { patch2048 } from '../themes/littlejs/patches/2048.mjs';
-import { patchBrickout } from '../themes/littlejs/patches/brickout.mjs';
-import { patchAstroblast } from '../themes/littlejs/patches/astroblast.mjs';
-import { patchSnake } from '../themes/littlejs/patches/snake.mjs';
 
 const source = fetchSource('littlejs');
 const out = outDir('littlejs');
@@ -42,7 +39,7 @@ const missing = catalogue.filter(g => !existsSync(resolve(out, g.page)));
 if (missing.length) throw new Error(`no page for ${missing.map(g => g.page).join(', ')}`);
 writeFileSync(resolve(out, 'games.json'), JSON.stringify(catalogue, null, 2) + '\n');
 
-// Apply Roda-Games theme layer (Jost OFL font + 3 Roda Deco looks: Deco / Tactile Light / Phosphor).
+// Apply Roda-Games theme layer (Jost OFL font + 3 Roda Deco looks: Deco / Metal Light / Phosphor).
 cpSync(resolve(root, 'themes', 'fonts'), resolve(out, 'fonts'), { recursive: true });
 cpSync(resolve(root, 'themes', 'littlejs', 'roda-theme.css'), resolve(out, 'templates', 'roda-theme.css'));
 cpSync(resolve(root, 'themes', 'littlejs', 'roda-theme.js'), resolve(out, 'templates', 'roda-theme.js'));
@@ -76,16 +73,29 @@ fx = fx.replace(
 );
 writeFileSync(fxPath, fx);
 
-// Per-game visual upgrades (2048, Brickout, Astroblast, Snake).
-const pilotPatches = [
-    ['games/2048.html', patch2048],
-    ['games/brickout.html', patchBrickout],
-    ['games/astroblast.html', patchAstroblast],
-    ['games/snake.html', patchSnake],
-];
-for (const [rel, fn] of pilotPatches) {
-    const file = resolve(out, rel);
-    writeFileSync(file, fn(readFileSync(file, 'utf8')));
+// Per-game graphics: patches/<page>.mjs rewrites games/<page>.html, patches/cards.mjs the shared card deck.
+const tools = {
+    swap(text, from, to) {
+        if (!text.includes(from)) throw new Error(`marker not found: ${from.slice(0, 80)}`);
+        return text.replace(from, () => to);
+    },
+    /** Replaces from the start marker up to, not including, the end marker. */
+    between(text, start, end, to) {
+        const i = text.indexOf(start), j = text.indexOf(end, i + start.length);
+        if (i < 0 || j < 0) throw new Error(`markers not found: ${start.slice(0, 80)} ... ${end.slice(0, 80)}`);
+        return text.slice(0, i) + to + text.slice(j);
+    },
+};
+const patches = resolve(root, 'themes', 'littlejs', 'patches');
+for (const name of readdirSync(patches).sort()) {
+    const page = name.replace(/\.mjs$/, '');
+    const file = resolve(out, page === 'cards' ? 'templates/cards.js' : `games/${page}.html`);
+    const { default: patch } = await import(pathToFileURL(resolve(patches, name)));
+    try {
+        writeFileSync(file, patch(readFileSync(file, 'utf8').replace(/\r\n/g, '\n'), tools));
+    } catch (e) {
+        throw new Error(`${name}: ${e.message}`);
+    }
 }
 
 writeFileSync(resolve(out, 'CREDITS.txt'), `LittleJS Arcade by Frank Force, MIT licence (see LICENSE).
@@ -96,6 +106,6 @@ https://creativecommons.org/licenses/by/4.0/
 
 The typeface fonts/Jost-*.ttf is Jost by Owen Earl (indestructible type*), SIL Open Font License 1.1 (see fonts/Jost-OFL.txt).
 
-Changed by Roda-Games: unfinished games, games that copy a famous one and entries that loaded from other sites are removed, only the release build of the engine is included, and a Roda Deco / Tactile Light / Phosphor visual theme layer is applied.
+Changed by Roda-Games: unfinished games, games that copy a famous one and entries that loaded from other sites are removed, only the release build of the engine is included, and a Roda Deco / Metal Light / Phosphor visual theme layer is applied.
 `);
 console.log(`${catalogue.length} games, left out: ${dropped.join(', ')}`);

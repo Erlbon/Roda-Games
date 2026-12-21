@@ -1,8 +1,8 @@
 // Pilot visual upgrade for LittleJS 2048:
-// Dual/triple Roda looks (Deco, Tactile Light, Phosphor), chamfered/bevelled
+// Dual/triple Roda looks (Deco, Metal Light, Phosphor), chamfered/bevelled
 // material-graded tiles, double-line Deco board housing, clean Jost numerals,
 // reduced-motion-safe merge glow & HUD.
-export function patch2048(html) {
+export default function (html) {
   const startMarker = 'function tileFillColor(v)';
   const endMarker = 'engineInit(gameInit, gameUpdate, gameUpdatePost, gameRender, gameRenderPost);';
   const i0 = html.indexOf(startMarker);
@@ -24,17 +24,17 @@ export function patch2048(html) {
         2048: ['#F9CF7E','#C98722','#12171F'],
     },
     tactile: {
-        2:    ['#FFFDF9','#EDE4D4','#221E1A'],
-        4:    ['#F7E8D0','#E5D0AE','#221E1A'],
-        8:    ['#EBBF94','#D49E6A','#221E1A'],
-        16:   ['#DF9464','#C27242','#FFFDF9'],
-        32:   ['#CE6B43','#AD4D28','#FFFDF9'],
-        64:   ['#3E7B64','#2A5A48','#FFFDF9'],
-        128:  ['#2F5D8C','#204266','#FFFDF9'],
-        256:  ['#5B4C86','#3E3261','#FFFDF9'],
-        512:  ['#B8443A','#8E2D24','#FFFDF9'],
-        1024: ['#C98E2B','#986716','#FFFDF9'],
-        2048: ['#E0A538','#AD7719','#FFFDF9'],
+        2:    ['#FFFFFF','#E4E6EA','#1D2330'],
+        4:    ['#E6EBF2','#CBD4E0','#1D2330'],
+        8:    ['#B9CADF','#96AECA','#1D2330'],
+        16:   ['#7D9CC0','#5E7FA6','#FFFFFF'],
+        32:   ['#4A719C','#365880','#FFFFFF'],
+        64:   ['#2F4C6C','#203750','#FFFFFF'],
+        128:  ['#1F7A8C','#155866','#FFFFFF'],
+        256:  ['#3F7D2E','#2C5A20','#FFFFFF'],
+        512:  ['#6A4C86','#4B3461','#FFFFFF'],
+        1024: ['#9B2D2D','#711E1E','#FFFFFF'],
+        2048: ['#A97B14','#7C590A','#FFFFFF'],
     },
     phosphor: {
         2:    ['#15223C','#0D1528','#7BA8C7'],
@@ -102,10 +102,7 @@ function gameRender()
 
     const boardSize = boardWorldSize();
     // Outer Roda Deco double-line housing
-    drawRect(vec2(0, 0), vec2(boardSize + .24), RodaTheme.color('lineBright'));
-    drawRect(vec2(0, 0), vec2(boardSize + .16), RodaTheme.color('bg'));
-    drawRect(vec2(0, 0), vec2(boardSize + .08), RodaTheme.color('line'));
-    drawRect(vec2(0, 0), vec2(boardSize), RodaTheme.color('panel'));
+    RodaTheme.frame(vec2(0, 0), vec2(boardSize), RodaTheme.color('panel'), [.24, .16, .08]);
 
     // Recessed cell wells
     const wellCol = RodaTheme.color('sunken');

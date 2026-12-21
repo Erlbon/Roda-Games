@@ -1,6 +1,6 @@
 /* Roda-Games shared theme for Simon Tatham's Portable Puzzle Collection
  * Three looks sharing Roda Deco structural grammar:
- *   tactile  - Sunlit Tactile Tabletop (default in Light mode)
+ *   tactile  - Metal Light (default in Light mode)
  *   deco     - Roda Dark slate & warm amber brass (default in Dark mode)
  *   phosphor - Deep obsidian & luminous vector optics
  * Offline only: local Jost (OFL 1.1) font, zero external requests.
@@ -52,25 +52,25 @@
 }
 
 :root[data-roda-theme="tactile"] {
-  --rg-bg: #EBE3D5;
-  --rg-panel: #F6F1E7;
-  --rg-sunken: #E0D6C4;
-  --rg-raised-top: #FFFDF9;
-  --rg-raised-bot: #E3D9C8;
+  --rg-bg: #D9DCE1;
+  --rg-panel: #F0F1F3;
+  --rg-sunken: #C8CCD3;
+  --rg-raised-top: #FFFFFF;
+  --rg-raised-bot: #CDD1D7;
   --rg-raised-hover-top: #FFFFFF;
-  --rg-raised-hover-bot: #ECE3D3;
-  --rg-line: #BCAE99;
-  --rg-line-hi: #8E7F6B;
-  --rg-accent: #C85A32;
-  --rg-accent-hi: #DF7750;
-  --rg-accent-lo: #9E3E1C;
-  --rg-accent-fg: #FFFDF9;
-  --rg-text: #221E1A;
-  --rg-muted: #5F5448;
+  --rg-raised-hover-bot: #C9D3DF;
+  --rg-line: #AEB3BB;
+  --rg-line-hi: #8E949C;
+  --rg-accent: #3C5F86;
+  --rg-accent-hi: #4A719C;
+  --rg-accent-lo: #2F4C6C;
+  --rg-accent-fg: #FFFFFF;
+  --rg-text: #1D2330;
+  --rg-muted: #5A616C;
   --rg-top-hl: rgba(255, 255, 255, 0.85);
-  --rg-bot-sh: rgba(43, 36, 30, 0.22);
+  --rg-bot-sh: rgba(29, 35, 48, 0.22);
   --rg-font: 'Jost', system-ui, -apple-system, sans-serif;
-  --rg-canvas-bg: #F6F1E7;
+  --rg-canvas-bg: #F0F1F3;
 }
 
 :root[data-roda-theme="phosphor"] {
