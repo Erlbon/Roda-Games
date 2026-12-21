@@ -3,20 +3,26 @@
 export default function (html, { swap, between }) {
     let out = between(html, `function drawTable()`, `    // diamond markers along the rails`, `// The palette has no felt.
 const rodaShadow = () => rgb(0, 0, 0, SHADOW_ALPHA * (RodaTheme.palette().isLight ? .55 : 1));
+let poolRailTile = null, poolFeltTile = null;
 
 function drawTable()
 {
     const outer = TABLE_SIZE.add(vec2(RAIL_THICK*2));
-    const felt = RodaTheme.color('felt');
-    // rail: a double rule round the face, a third rule by the cushion
-    drawRect(vec2(), outer, RodaTheme.color('lineBright'));
-    drawRect(vec2(), outer.subtract(vec2(.24)), RodaTheme.color('raisedBot'));
-    drawRect(vec2(), outer.subtract(vec2(.6)), RodaTheme.color('lineBright'));
-    drawRect(vec2(), outer.subtract(vec2(.74)), RodaTheme.color('raisedTop').lerp(RodaTheme.color('raisedBot'), .5));
-    drawRect(vec2(), TABLE_SIZE.add(vec2(.9)), RodaTheme.color('lineBright'));
-    // cushion, then felt
-    drawRect(vec2(), TABLE_SIZE.add(vec2(.6)), RodaTheme.shade(felt, .6));
-    drawRect(vec2(), TABLE_SIZE, felt);
+    // Soft cast shadow under wooden billiard cabinet
+    drawRect(vec2(0.12, -0.22), outer.add(vec2(0.35)), rgb(0, 0, 0, 0.36));
+    // Real East-Delta walnut rail frame & double-rule brass/steel trim
+    if (poolRailTile)
+        drawTile(vec2(), outer, poolRailTile);
+    else
+        drawRect(vec2(), outer, RodaTheme.color('raisedBot'));
+    // Cushion edge + real woven baize felt table surface
+    const feltCol = RodaTheme.color('felt');
+    drawRect(vec2(), TABLE_SIZE.add(vec2(.62)), RodaTheme.color('lineBright', .85));
+    drawRect(vec2(), TABLE_SIZE.add(vec2(.44)), RodaTheme.shade(feltCol, .52));
+    if (poolFeltTile)
+        drawTile(vec2(), TABLE_SIZE, poolFeltTile);
+    else
+        drawRect(vec2(), TABLE_SIZE, feltCol);
 
 `);
     out = swap(out, `drawLine(vec2(headX, -TABLE_SIZE.y/2), vec2(headX, TABLE_SIZE.y/2), .1, rgb(1,1,1,.10));
@@ -69,7 +75,7 @@ function drawTable()
 
     // canvas fit
     canvasClearColor = rgb(.05,.07,.05);
-`, `    initDrawToTexture();
+`, `    initDrawToTexture(8);
     const paintBalls = () =>
     {
         for (let n = 0; n <= 15; n++)
@@ -78,9 +84,24 @@ function drawTable()
                 : isStriped(n) ? \`striped pool ball \${n}\` : \`solid pool ball \${n}\`;
             ballTiles[n] = drawToTexture(n, ctx => paintBallTile(ctx, n), desc);
         }
+        const th = RodaTheme.get();
+        const wood = RodaMaterials.WOOD_PRESETS[th] || RodaMaterials.WOOD_PRESETS.tactile;
+        const feltHex = th === 'deco' ? '#1A4B3C' : th === 'tactile' ? '#2E6352' : '#0E2A26';
+        poolRailTile = drawToTexture(16, ctx => {
+            RodaMaterials.paintWoodVeneer(ctx, 0, 0, DRAW_SIZE, DRAW_SIZE, Object.assign({}, wood.frame, {
+                seed: 173, bevel: false, sheen: 0.24,
+            }));
+            RodaMaterials.strokeDecoRule(ctx, 10, 10, DRAW_SIZE - 20, DRAW_SIZE - 20, wood.trim, 2.5, 6, 1.2);
+        }, 'pool walnut rail');
+        poolFeltTile = drawToTexture(17, ctx => {
+            RodaMaterials.paintFelt(ctx, 0, 0, DRAW_SIZE, DRAW_SIZE, {
+                base: feltHex, seed: 83, variance: 10, spotlight: true,
+            });
+        }, 'pool baize felt');
     };
     paintBalls();
-    // The numbers are baked into the atlas, so paint them again once Jost has loaded.
+    RodaTheme.onChange(paintBalls);
+    RodaMaterials.loadWoodPhotos(paintBalls);
     document.fonts.load('700 200px Jost').then(paintBalls);
 
     canvasClearColor = RodaTheme.live('bg');
