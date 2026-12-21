@@ -10,8 +10,8 @@ export default function (html) {
 
             // tiny cockpit line
             drawGlowLine(c.add(dir.scale(SHIP_RADIUS*.35)), c.subtract(dir.scale(SHIP_RADIUS*.25)), LINE_WIDTH_THIN, col);`;
-  const shipReplace = `            const hullCol = RodaTheme.color('accentHi');
-            const coreCol = RodaTheme.color('text');
+  const shipReplace = `            const hullCol = SPACE_HULL;
+            const coreCol = SPACE_INK;
             drawGlowLineList([nose, l, r], LINE_WIDTH * 1.15, hullCol, true);
             drawGlowLine(c.add(dir.scale(SHIP_RADIUS*.45)), c.subtract(dir.scale(SHIP_RADIUS*.25)), LINE_WIDTH_THIN, coreCol);`;
   if (!out.includes(shipTarget)) throw new Error('astroblast.html Ship.render marker not found');
@@ -24,8 +24,8 @@ export default function (html) {
     }`;
   const bulletReplace = `    render()
     {
-        drawGlowCircle(this.pos, .24, RodaTheme.color('accent'));
-        drawGlowCircle(this.pos, .11, RodaTheme.color('text'));
+        drawGlowCircle(this.pos, .24, SPACE_ACCENT);
+        drawGlowCircle(this.pos, .11, SPACE_INK);
     }`;
   if (!out.includes(bulletTarget)) throw new Error('astroblast.html Bullet.render marker not found');
   out = out.replace(bulletTarget, bulletReplace);
@@ -59,7 +59,11 @@ export default function (html) {
   const grEnd = out.indexOf('engineInit(gameInit, gameUpdate, gameUpdatePost, gameRender, gameRenderPost);');
   if (grStart < 0 || grEnd < 0) throw new Error('astroblast.html gameRender markers not found');
 
-  const grReplace = `function gameRender()
+  const grReplace = `// space is dark in every look, so Metal Light's own accent and ink would not read on it
+const SPACE_HULL = RodaTheme.tones('#F6C775', '#8FB4DE', '#8AF3FF');
+const SPACE_ACCENT = RodaTheme.tones('#E8A33D', '#8FB4DE', '#2CE6FF');
+const SPACE_INK = RodaTheme.tones('#E6E9EF', '#E6E9EF', '#E8F4FF');
+function gameRender()
 {
     const theme = RodaTheme.get();
     // Space backdrop tailored to each of the 3 looks (Metal Light keeps a star-chart indigo)
@@ -86,12 +90,12 @@ function gameRenderPost()
     if (!isPlaying() || inCabinet) return;
 
     const sh = rgb(0, 0, 0, .75);
-    drawTextScreen(\`SCORE  \${score}\`, vec2(22, 34), 34, RodaTheme.color('accentHi'), 2, sh, 'left', 'Jost, sans-serif');
+    drawTextScreen(\`SCORE  \${score}\`, vec2(22, 34), 34, SPACE_ACCENT, 2, sh, 'left', 'Jost, sans-serif');
     drawTextScreen(\`LIVES  \${max(0,lives)}   ·   LEVEL  \${level}\`, vec2(22, 68), 22, RodaTheme.hex('#E6E9EF'), 2, sh, 'left', 'Jost, sans-serif');
 
     if (gameOver)
     {
-        drawTextScreen('GAME OVER', vec2(mainCanvasSize.x/2, mainCanvasSize.y/2 - 30), 68, RodaTheme.color('accent'), 4, sh, 'center', 'Jost, sans-serif');
+        drawTextScreen('GAME OVER', vec2(mainCanvasSize.x/2, mainCanvasSize.y/2 - 30), 68, SPACE_ACCENT, 4, sh, 'center', 'Jost, sans-serif');
     }
     else if (!ship && respawnTimer.isSet() && respawnTimer.active())
     {

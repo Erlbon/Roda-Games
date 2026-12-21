@@ -146,6 +146,19 @@ html, body {
   margin-bottom: 8px !important;
   border-bottom: 3px double var(--rg-line-hi);
   color: var(--rg-accent) !important;
+  /* the games' own title effects (rainbow, fire, neon, gold) stay off: ornament, never costume */
+  background: none !important;
+  -webkit-text-fill-color: var(--rg-accent) !important;
+  text-shadow: none !important;
+  filter: none !important;
+  animation: none !important;
+}
+#littlejs-menus .ljs-menu-title span {
+  animation: none !important;
+  transform: none !important;
+}
+#littlejs-menus .ljs-fx-spark {
+  display: none !important;
 }
 
 #littlejs-menus .ljs-menu-subtitle {
@@ -200,8 +213,7 @@ html, body {
 }
 
 /* Corner toolbar buttons */
-#littlejs-menus .ljs-toolbar-btn,
-#littlejs-menus .ljs-toolbar button {
+#littlejs-menus .ljs-menu-toolbar button {
   border-radius: 0 !important;
   background: linear-gradient(180deg, var(--rg-raised-top) 0%, var(--rg-raised-bot) 100%) !important;
   color: var(--rg-text) !important;

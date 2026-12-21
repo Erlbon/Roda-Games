@@ -34,6 +34,7 @@
       warn: '#E8A33D',
       danger: '#E66767',
       purple: '#B084EB',
+      felt: '#1E4238',
       font: "'Jost', sans-serif",
       bricks: ['#E8A33D', '#D97B48', '#4BC08A', '#5B9DF2', '#8B7AE8', '#C96B8C'],
     },
@@ -58,6 +59,7 @@
       warn: '#8A6410',
       danger: '#9B2D2D',
       purple: '#6A4C86',
+      felt: '#8FAE9F',
       font: "'Jost', sans-serif",
       bricks: ['#9B2D2D', '#B07A1E', '#3F7D2E', '#3C5F86', '#6A4C86', '#8A5A3C'],
     },
@@ -81,6 +83,7 @@
       warn: '#FFD147',
       danger: '#FF3E9D',
       purple: '#C06CFF',
+      felt: '#09201A',
       font: "'Jost', Consolas, monospace",
       bricks: ['#FF3E9D', '#FFD147', '#9BFF47', '#2CE6FF', '#C06CFF', '#FF7A45'],
     },
@@ -145,12 +148,16 @@
   const ground = () => PALETTES[current].isLight ? rgb(.11, .14, .19, .18) : rgb(0, 0, 0, .38);
   const textShadow = () => PALETTES[current].isLight ? rgb(1, 1, 1, .6) : rgb(0, 0, 0, .7);
 
-  // For a colour a game keeps in a variable: it follows the look when that is switched. Call once, not per frame.
-  function live(key, alpha = 1) {
-    const c = color(key, alpha);
-    listeners.push(() => { const n = color(key, alpha); c.set(n.r, n.g, n.b, n.a); });
+  // For colours a game keeps in variables: they follow the look when that is switched. Call once, not per frame.
+  function follow(pick, alpha = 1) {
+    const c = color(pick(), alpha);
+    listeners.push(() => { const n = color(pick(), alpha); c.set(n.r, n.g, n.b, n.a); });
     return c;
   }
+  const live = (key, alpha) => follow(() => key, alpha);
+  // colours the palette lacks: one per look, or a list per look
+  const tones = (deco, tactile, phosphor) => follow(() => ({ deco, tactile, phosphor })[current]);
+  const table = byLook => byLook[current].map((_, i) => follow(() => byLook[current][i]));
 
   // Double-line Deco housing round a playfield; pads is the extra width of the outer rule, the gap and the inner rule.
   function frame(center, size, fill = color('sunken'), pads = [.44, .28, .12]) {
@@ -184,9 +191,17 @@
     drawTextScreen(`${text}`, pos, size, fill, size > 30 ? 3 : 2, textShadow(), align, FONT);
   }
 
+  // Words lying across a busy playfield: a solid panel outline, where the HUD's soft one would be lost.
+  function banner(text, pos, size, fill = color('text')) {
+    drawTextScreen(text, pos, size, fill, size * .2, color('panel'), 'center', FONT);
+  }
+
   window.RodaTheme = {
     font: FONT,
+    banner,
     live,
+    tones,
+    table,
     shade,
     textShadow,
     frame,

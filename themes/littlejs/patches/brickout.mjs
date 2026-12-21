@@ -166,7 +166,7 @@ function gameRenderPost()
         drawTextScreen(\`SCORE  \${score}\`, vec2(20, 22), 26, RodaTheme.color('accent'), 2, sh, 'left', 'Jost, sans-serif');
         drawTextScreen(\`WAVE \${wave}  ·  LEVEL \${level}/\${LEVELS.length}\`,
             vec2(mainCanvasSize.x / 2, 22), 22, RodaTheme.color('text'), 2, sh, 'center', 'Jost, sans-serif');
-        drawTextScreen(\`LIVES  \${lives}\`, vec2(mainCanvasSize.x - 120, 22), 26, RodaTheme.color('text'), 2, sh, 'right', 'Jost, sans-serif');
+        drawTextScreen(\`LIVES  \${lives}\`, vec2(mainCanvasSize.x - 180, 22), 26, RodaTheme.color('text'), 2, sh, 'right', 'Jost, sans-serif');
 
         if (combo >= 2)
         {
