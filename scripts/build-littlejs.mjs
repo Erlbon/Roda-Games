@@ -41,8 +41,10 @@ writeFileSync(resolve(out, 'games.json'), JSON.stringify(catalogue, null, 2) + '
 
 // Apply Roda-Games theme layer (Jost OFL font + 3 Roda Deco looks: Deco / Metal Light / Phosphor).
 cpSync(resolve(root, 'themes', 'fonts'), resolve(out, 'fonts'), { recursive: true });
+cpSync(resolve(root, 'themes', 'littlejs', 'textures'), resolve(out, 'textures'), { recursive: true });
 cpSync(resolve(root, 'themes', 'littlejs', 'roda-theme.css'), resolve(out, 'templates', 'roda-theme.css'));
 cpSync(resolve(root, 'themes', 'littlejs', 'roda-theme.js'), resolve(out, 'templates', 'roda-theme.js'));
+cpSync(resolve(root, 'themes', 'littlejs', 'roda-materials.js'), resolve(out, 'templates', 'roda-materials.js'));
 cpSync(resolve(root, 'themes', 'littlejs', 'roda-launcher.css'), resolve(out, 'roda-launcher.css'));
 
 // Theme the launcher index.html with Jost and Roda Deco tokens.
@@ -60,6 +62,7 @@ const loaderInject = `
     // Roda-Games shared theme layer.
     document.write('<link rel="stylesheet" href="../templates/roda-theme.css">');
     document.write('<script src="../templates/roda-theme.js"><\\/script>');
+    document.write('<script src="../templates/roda-materials.js"><\\/script>');
 `;
 loader = loader.replace(/\}\s*$/, `${loaderInject}}\n`);
 writeFileSync(loaderPath, loader);
@@ -105,6 +108,8 @@ The emoji font games/twemoji.ttf is Twemoji, (c) Twitter, Inc and contributors, 
 https://creativecommons.org/licenses/by/4.0/
 
 The typeface fonts/Jost-*.ttf is Jost by Owen Earl (indestructible type*), SIL Open Font License 1.1 (see fonts/Jost-OFL.txt).
+
+The photographic wood veneer textures textures/dark-walnut.jpg and textures/light-maple.jpg are reused from Erlbon/East-Delta.
 
 Changed by Roda-Games: unfinished games, games that copy a famous one and entries that loaded from other sites are removed, only the release build of the engine is included, and a Roda Deco / Metal Light / Phosphor visual theme layer is applied.
 `);
