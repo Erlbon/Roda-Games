@@ -115,26 +115,47 @@ let slotCabinetTile = null;
     out = swap(out, `        drawRect(this.pos, this.size, this.flash > 0 ? hsl(0,0,1,this.flash) : hsl(.85,.4,.25));
         drawRect(this.pos, this.size.scale(0.96), hsl(.85,.3,.15));
 `, `        const cabinet = RodaTheme.color('panel');
+        const trim = RodaTheme.color(RodaTheme.palette().isLight ? 'lineBright' : 'accent');
         if (this.flash > 0)
-            drawRect(this.pos, this.size.add(vec2(.3)), RodaTheme.color('accentHi', this.flash));
-        drawRect(this.pos.add(vec2(.10, -.18)), this.size.add(vec2(.22)), rgb(0, 0, 0, .38));
+            drawRect(this.pos, this.size.add(vec2(.35)), RodaTheme.color('accentHi', this.flash));
+        drawRect(this.pos.add(vec2(.12, -.20)), this.size.add(vec2(.28)), rgb(0, 0, 0, .42));
         if (slotCabinetTile)
             drawTile(this.pos, this.size, slotCabinetTile);
         else
             drawRect(this.pos, this.size, cabinet);
-        drawRect(this.pos, this.size.subtract(vec2(.42)), RodaTheme.color('lineBright', .55));
-        drawRect(this.pos, this.size.subtract(vec2(.50)), cabinet);
+        // Brushed-brass / steel Deco stepped crown arch at the top of the machine
+        drawRect(vec2(this.pos.x, this.pos.y + this.size.y * .33), vec2(this.size.x * .86, this.size.y * .15), RodaTheme.color('raisedBot'));
+        drawRect(vec2(this.pos.x, this.pos.y + this.size.y * .33), vec2(this.size.x * .80, this.size.y * .10), RodaTheme.color('accent', .24));
+        drawRect(vec2(this.pos.x, this.pos.y + this.size.y * .405), vec2(this.size.x * .88, .08), trim);
+        drawRect(vec2(this.pos.x, this.pos.y + this.size.y * .255), vec2(this.size.x * .88, .08), trim);
+        // Sunburst diamond emblem on the marquee
+        drawRect(vec2(this.pos.x, this.pos.y + this.size.y * .33), vec2(.55), trim, PI / 4);
+        drawRect(vec2(this.pos.x, this.pos.y + this.size.y * .33), vec2(.30), RodaTheme.color('accentHi'), PI / 4);
+        // Recessed inner machine face framing the reels
+        drawRect(this.pos.add(vec2(0, -.08)), vec2(this.size.x * .88, this.size.y * .52), RodaTheme.color('sunken'));
+        drawRect(this.pos.add(vec2(0, -.08)), vec2(this.size.x * .84, this.size.y * .48), cabinet);
 `);
     out = swap(out, `drawRect(vec2(x, rowY), vec2(slotW*0.9, windowH), hsl(0,0,.95));   // window bg`,
-        `drawRect(vec2(x, rowY), vec2(slotW*0.9, windowH), RodaTheme.color(RodaTheme.palette().isLight ? 'raisedTop' : 'sunken'));   // window bg`);
+        `const reelBg = RodaTheme.palette().isLight ? RodaTheme.hex('#FFFFFF') : RodaTheme.hex('#F4EFE2');
+        const rw = slotW * 0.9;
+        drawRect(vec2(x, rowY), vec2(rw, windowH), reelBg);   // ivory paper reel drum
+        // Top & bottom curved cylinder shading
+        drawRect(vec2(x, rowY + windowH * .38), vec2(rw, windowH * .24), rgb(0, 0, 0, .24));
+        drawRect(vec2(x, rowY - windowH * .38), vec2(rw, windowH * .24), rgb(0, 0, 0, .26));
+        drawRect(vec2(x, rowY + windowH * .14), vec2(rw, windowH * .22), rgb(1, 1, 1, .28));
+        // Brushed-brass reel divider bar
+        drawRect(vec2(x - rw/2, rowY), vec2(.07, windowH), RodaTheme.color('lineBright'));
+        drawRect(vec2(x + rw/2, rowY), vec2(.07, windowH), RodaTheme.color('lineBright'));`);
     out = swap(out, `        drawRect(vec2(this.pos.x, rowY + windowH/2 + maskH/2), vec2(maskW, maskH), hsl(.85,.3,.15));
         drawRect(vec2(this.pos.x, rowY - windowH/2 - maskH/2), vec2(maskW, maskH), hsl(.85,.3,.15));
 `, `        drawRect(vec2(this.pos.x, rowY + windowH/2 + maskH/2), vec2(maskW, maskH), cabinet);
         drawRect(vec2(this.pos.x, rowY - windowH/2 - maskH/2), vec2(maskW, maskH), cabinet);
         for (const side of [1, -1])
         {
-            drawRect(vec2(this.pos.x, rowY + side*(windowH/2 + .06)), vec2(maskW*.9, .06), RodaTheme.color('lineBright'));
-            drawRect(vec2(this.pos.x, rowY + side*(windowH/2 + .18)), vec2(maskW*.9, .03), RodaTheme.color('line'));
+            drawRect(vec2(this.pos.x, rowY + side*(windowH/2 + .06)), vec2(maskW*.92, .08), RodaTheme.color(RodaTheme.palette().isLight ? 'lineBright' : 'accent'));
+            drawRect(vec2(this.pos.x, rowY + side*(windowH/2 + .20)), vec2(maskW*.92, .04), RodaTheme.color('lineBright'));
+            // Payline brass diamond pointer at left & right of reel window
+            drawRect(vec2(this.pos.x + side*(maskW*.46), rowY), vec2(.24), RodaTheme.color('accent'), PI / 4);
         }
 `);
     out = swap(out, `drawText('Lv ' + this.level, this.pos.add(vec2(0, -this.size.y/2+0.6)), 0.8, hsl(0,0,1));`,
@@ -175,8 +196,10 @@ let slotCabinetTile = null;
     // pit slots, payouts and HUD
     out = swap(out, `drawRect(p, vec2(CELL.x*0.96, CELL.y*0.96), hsl(.85,.35,.18));   // slot frame
         drawRect(p, vec2(CELL.x*0.86, CELL.y*0.86), hsl(.85,.25,.09));   // recess`,
-        `drawRect(p, vec2(CELL.x*0.96, CELL.y*0.96), RodaTheme.color('line'));   // slot frame
-        drawRect(p, vec2(CELL.x*0.86, CELL.y*0.86), RodaTheme.color('sunken'));   // recess`);
+        `drawRect(p, vec2(CELL.x*0.96, CELL.y*0.96), RodaTheme.color('lineBright', .65));   // brass/steel outer rule
+        drawRect(p, vec2(CELL.x*0.90, CELL.y*0.90), RodaTheme.color('bg'));
+        drawRect(p, vec2(CELL.x*0.84, CELL.y*0.84), RodaTheme.color('line', .6));   // inner rule
+        drawRect(p, vec2(CELL.x*0.79, CELL.y*0.79), RodaTheme.color('sunken'));   // recess`);
     out = swap(out, `drawText('+', p, 2.5, hsl(.85,.3,.4));`, `drawText('+', p, 2.5, RodaTheme.color('muted'));`);
     out = swap(out, `drawText(f.text, f.pos, 1.2, new Color(f.color.r, f.color.g, f.color.b, f.life));`,
         `drawText(f.text, f.pos, 1.2, new Color(f.color.r, f.color.g, f.color.b, f.life), .2,
