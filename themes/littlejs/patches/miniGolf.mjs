@@ -24,7 +24,7 @@ const RODA_GOLF = {
     phosphor: { grass: ['#09201A', '#0D2A21'], plank: ['#182744', '#8AF3FF', '#050810', '#2CE6FF'], pillar: ['#2A4470', '#182744', '#0C1221'], rim: '#2CE6FF' },
 };
 
-let golfRailTile = null, golfFeltTile = null;
+let golfRailTile = null, golfFeltTile = null, golfDotTile = null;
 function bakeGolfSprites() {
     initDrawToTexture(4);
     const th = RodaTheme.get();
@@ -42,6 +42,12 @@ function bakeGolfSprites() {
             base: feltHex, seed: 97, variance: 9, spotlight: true,
         });
     }, 'minigolf baize turf');
+    golfDotTile = drawToTexture(2, ctx => {
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(DRAW_SIZE / 2, DRAW_SIZE / 2, DRAW_SIZE * 0.46, 0, PI * 2);
+        ctx.fill();
+    }, 'solid dot');
 }
 function ensureGolfSprites() {
     if (!golfRailTile) {
@@ -70,10 +76,10 @@ function drawCourseGrass()
     out = swap(out, `rgb(.05,.10,.05,.18));`, `rgb(0,0,0,.08));`);
     out = swap(out, `g.addColorStop(1,   'rgba(0,0,0,.35)');`, `g.addColorStop(1,   \`rgba(0,0,0,\${RodaTheme.palette().isLight ? .1 : .3})\`);`);
 
-    out = swap(out, `drawTile(pos, vec2(.5), icons.circle, rgb(1,1,1,.5));`, `drawTile(pos, vec2(.5), icons.circle, RodaTheme.color('text', .5));`);
+    out = swap(out, `drawTile(pos, vec2(.5), icons.circle, rgb(1,1,1,.5));`, `drawTile(pos, vec2(.5), golfDotTile, RodaTheme.color('text', .5));`);
     out = swap(out, `    drawLine(poleBottom, poleTop, .14, rgb(.92,.92,.88));
     drawTile(poleTop, vec2(.22), icons.circle, rgb(1,.95,.55));`, `    drawLine(poleBottom, poleTop, .14, RodaTheme.color('text'));
-    drawTile(poleTop, vec2(.22), icons.circle, RodaTheme.color('accent'));`);
+    drawTile(poleTop, vec2(.22), golfDotTile, RodaTheme.color('accent'));`);
     out = swap(out, `    drawPoly([flagBase, flagTip, flagBack], rgb(.92,.18,.22));
     drawLine(flagBase, flagBack, .04, rgb(.55,.08,.10,.8));`, `    drawPoly([flagBase, flagTip, flagBack], RodaTheme.color('danger'));
     drawLine(flagBase, flagBack, .04, RodaTheme.shade(RodaTheme.color('danger'), .6));`);
@@ -113,7 +119,7 @@ function drawCourseGrass()
 function drawStonePillar(pos, diameter)
 {
     // ground shadow
-    drawTile(pos.add(vec2(.18, -.22)), vec2(diameter * 1.02), icons.circle, rgb(0,0,0,.32));
+    drawTile(pos.add(vec2(.18, -.22)), vec2(diameter * 1.02), golfDotTile, rgb(0,0,0,.32));
 
     // radial-gradient body (highlight upper-left, dark lower-right) with a double rim
     const { pillar, rim } = RODA_GOLF[RodaTheme.get()];
@@ -140,15 +146,9 @@ function drawStonePillar(pos, diameter)
 
 `);
     out = swap(out, `    // base + hazard chevrons + outline in a single canvas-2D pass
-    drawCanvas2D(pos, size, angle, false, (ctx) =>
-    {
-        // solid red base
-        ctx.fillStyle = '#a62e2e';`, `    // base + hazard chevrons + outline in a single canvas-2D pass
+    drawCanvas2D(pos, size, angle, false, (ctx) =>`, `    // base + hazard chevrons + outline in a single canvas-2D pass
     const light = RodaTheme.palette().isLight;
-    drawCanvas2D(pos, size, angle, false, (ctx) =>
-    {
-        // solid danger base
-        ctx.fillStyle = RodaTheme.palette().danger;`);
+    drawCanvas2D(pos, size, angle, false, (ctx) =>`);
     out = between(out, `        // yellow chevron stripes`, `        // dark overlay to mute saturation`, `        // chevron stripes (start far enough left that they cover the
         // full bumper after clipping)
         ctx.fillStyle = light ? RodaTheme.palette().panel : RodaTheme.palette().text;
@@ -203,6 +203,7 @@ function drawStonePillar(pos, diameter)
         `RodaTheme.hud(\`Power \${(power*100|0)}%\`, vec2(mainCanvasSize.x/2, mainCanvasSize.y-36), 36);`);
     out = swap(out, `drawTextScreen('SUNK!', vec2(mainCanvasSize.x/2, mainCanvasSize.y/2), 120, rgb(1,1,1,.95), 8, rgb(0,0,0,.7));`,
         `RodaTheme.hud('SUNK!', vec2(mainCanvasSize.x/2, mainCanvasSize.y/2), 120, RodaTheme.color('text'));`);
-    return swap(out, `drawTextScreen(hud, vec2(mainCanvasSize.x/2, 52), 36, WHITE, 4, rgb(0,0,0,.6));`,
+    out = swap(out, `drawTextScreen(hud, vec2(mainCanvasSize.x/2, 52), 36, WHITE, 4, rgb(0,0,0,.6));`,
         `RodaTheme.hud(hud, vec2(mainCanvasSize.x/2, 52), 36, RodaTheme.color('text'));`);
+    return out.replaceAll('icons.circle', 'golfDotTile');
 }
