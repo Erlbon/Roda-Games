@@ -81,6 +81,6 @@ ${source.repo} at ${source.commit}
 
 The typeface fonts/Jost-*.ttf is Jost by Owen Earl (indestructible type*), SIL Open Font License 1.1 (see fonts/Jost-OFL.txt).
 
-Changed by Roda-Games: added an offline Roda Deco / Tactile Light / Phosphor visual theme layer for the puzzle pages and canvas rendering.
+Changed by Roda-Games: added an offline Roda Deco / Metal Light / Phosphor visual theme layer for the puzzle pages and canvas rendering.
 `);
 console.log(`${catalogue.length} puzzles`);

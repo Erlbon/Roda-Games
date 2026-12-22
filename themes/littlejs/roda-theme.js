@@ -1,7 +1,7 @@
 // Roda-Games shared theme controller for LittleJS Arcade.
 // Supports all three looks with Roda Deco geometry:
 //   'deco'     — Roda Dark slate & warm amber brass
-//   'tactile'  — Sunlit Tactile Tabletop (light) with Deco touches
+//   'tactile'  — Metal Light, Roda's silver and steel blue theme
 //   'phosphor' — Deep obsidian & luminous vector optics with Deco touches
 'use strict';
 (function() {
@@ -9,7 +9,7 @@
   const ORDER = ['deco', 'tactile', 'phosphor'];
   const LABELS = {
     deco: 'Roda Deco',
-    tactile: 'Tactile Light',
+    tactile: 'Metal Light',
     phosphor: 'Phosphor',
   };
 
@@ -34,31 +34,34 @@
       warn: '#E8A33D',
       danger: '#E66767',
       purple: '#B084EB',
+      felt: '#1E4238',
       font: "'Jost', sans-serif",
       bricks: ['#E8A33D', '#D97B48', '#4BC08A', '#5B9DF2', '#8B7AE8', '#C96B8C'],
     },
+    // Roda's Metal Light theme (src/Roda/Themes/Metal Light.xaml): silver, steel blue, navy lettering.
     tactile: {
       name: 'tactile',
       isLight: true,
-      bg: '#E9E2D4',
-      panel: '#F6F1E7',
-      raisedTop: '#FFFDF9',
-      raisedBot: '#E3D9C8',
-      sunken: '#DDD3C1',
-      line: '#BCAE99',
-      lineBright: '#8E7F6B',
-      accent: '#C85A32',
-      accentHi: '#DF7750',
-      accentLo: '#9E3E1C',
-      text: '#221E1A',
-      muted: '#5F5448',
-      good: '#3E7B64',
-      info: '#2F5D8C',
-      warn: '#C98E2B',
-      danger: '#B83D2D',
-      purple: '#734B7F',
+      bg: '#D9DCE1',
+      panel: '#F0F1F3',
+      raisedTop: '#FFFFFF',
+      raisedBot: '#CDD1D7',
+      sunken: '#C8CCD3',
+      line: '#AEB3BB',
+      lineBright: '#8E949C',
+      accent: '#3C5F86',
+      accentHi: '#4A719C',
+      accentLo: '#2F4C6C',
+      text: '#1D2330',
+      muted: '#5A616C',
+      good: '#3F7D2E',
+      info: '#1F7A8C',
+      warn: '#8A6410',
+      danger: '#9B2D2D',
+      purple: '#6A4C86',
+      felt: '#8FAE9F',
       font: "'Jost', sans-serif",
-      bricks: ['#C85A32', '#C98E2B', '#3E7B64', '#2F5D8C', '#734B7F', '#9E5B40'],
+      bricks: ['#9B2D2D', '#B07A1E', '#3F7D2E', '#3C5F86', '#6A4C86', '#8A5A3C'],
     },
     phosphor: {
       name: 'phosphor',
@@ -80,6 +83,7 @@
       warn: '#FFD147',
       danger: '#FF3E9D',
       purple: '#C06CFF',
+      felt: '#09201A',
       font: "'Jost', Consolas, monospace",
       bricks: ['#FF3E9D', '#FFD147', '#9BFF47', '#2CE6FF', '#C06CFF', '#FF7A45'],
     },
@@ -134,13 +138,79 @@
   // Reduced-motion query
   const rmQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
+  // Canvas lettering in every game. The engine is already loaded when this script runs.
+  const FONT = 'Jost, sans-serif';
+  if (typeof setFontDefault === 'function') setFontDefault(FONT);
+
+  const color = (key, alpha = 1) => hexToLjsColor(PALETTES[current][key] || key, alpha);
+  const shade = (c, k) => new Color(clamp(c.r * k, 0, 1), clamp(c.g * k, 0, 1), clamp(c.b * k, 0, 1), c.a);
+  const lift = () => PALETTES[current].isLight ? rgb(1, 1, 1, .65) : rgb(1, 1, 1, .28);
+  const ground = () => PALETTES[current].isLight ? rgb(.11, .14, .19, .18) : rgb(0, 0, 0, .38);
+  const textShadow = () => PALETTES[current].isLight ? rgb(1, 1, 1, .6) : rgb(0, 0, 0, .7);
+
+  // For colours a game keeps in variables: they follow the look when that is switched. Call once, not per frame.
+  function follow(pick, alpha = 1) {
+    const c = color(pick(), alpha);
+    listeners.push(() => { const n = color(pick(), alpha); c.set(n.r, n.g, n.b, n.a); });
+    return c;
+  }
+  const live = (key, alpha) => follow(() => key, alpha);
+  // colours the palette lacks: one per look, or a list per look
+  const tones = (deco, tactile, phosphor) => follow(() => ({ deco, tactile, phosphor })[current]);
+  const table = byLook => byLook[current].map((_, i) => follow(() => byLook[current][i]));
+
+  // Double-line Deco housing round a playfield; pads is the extra width of the outer rule, the gap and the inner rule.
+  function frame(center, size, fill = color('sunken'), pads = [.44, .28, .12]) {
+    drawRect(center, size.add(vec2(pads[0])), color('lineBright'));
+    drawRect(center, size.add(vec2(pads[1])), color('bg'));
+    drawRect(center, size.add(vec2(pads[2])), color('line'));
+    drawRect(center, size, fill);
+  }
+
+  // Top-lit bevelled block: brick, paddle, tile, crate. edge is the width of the dark rim.
+  function bevel(pos, size, fill, edge = .14) {
+    drawRect(pos.add(vec2(0, -edge * .36)), size, ground());
+    drawRect(pos, size, shade(fill, PALETTES[current].isLight ? .72 : .55));
+    const inner = size.subtract(vec2(edge));
+    drawRect(pos, inner, fill);
+    drawRect(pos.add(vec2(0, inner.y * .22)), vec2(inner.x, inner.y * .48), shade(fill, 1.14));
+    drawRect(pos.add(vec2(0, inner.y / 2 - edge * .36)), vec2(inner.x - edge * 1.3, edge * .4), lift());
+    drawRect(pos.add(vec2(0, -inner.y / 2 + edge * .29)), vec2(inner.x - edge * .86, edge * .36), rgb(0, 0, 0, .26));
+  }
+
+  // Top-lit round piece: ball, counter, peg, stone.
+  function disc(pos, diameter, fill) {
+    drawCircle(pos.add(vec2(0, -diameter * .06)), diameter, ground());
+    drawCircle(pos, diameter, shade(fill, PALETTES[current].isLight ? .72 : .55));
+    drawCircle(pos, diameter * .86, fill);
+    drawCircle(pos.add(vec2(-diameter * .14, diameter * .17)), diameter * .26, lift());
+  }
+
+  // HUD lettering in screen pixels.
+  function hud(text, pos, size, fill = color('accent'), align = 'center') {
+    drawTextScreen(`${text}`, pos, size, fill, size > 30 ? 3 : 2, textShadow(), align, FONT);
+  }
+
+  // Words lying across a busy playfield: a solid panel outline, where the HUD's soft one would be lost.
+  function banner(text, pos, size, fill = color('text')) {
+    drawTextScreen(text, pos, size, fill, size * .2, color('panel'), 'center', FONT);
+  }
+
   window.RodaTheme = {
+    font: FONT,
+    banner,
+    live,
+    tones,
+    table,
+    shade,
+    textShadow,
+    frame,
+    bevel,
+    disc,
+    hud,
     get: () => current,
     palette: () => PALETTES[current],
-    color: (key, alpha = 1) => {
-      const hex = PALETTES[current][key] || key;
-      return hexToLjsColor(hex, alpha);
-    },
+    color,
     hex: hexToLjsColor,
     set: (name) => applyTheme(name, true),
     cycle: () => {
@@ -159,7 +229,7 @@
     const btn = document.createElement('button');
     btn.id = 'roda-theme-pill';
     btn.type = 'button';
-    btn.title = 'Switch visual look (Roda Deco / Tactile Light / Phosphor)';
+    btn.title = 'Switch visual look (Roda Deco / Metal Light / Phosphor)';
     btn.innerHTML = '<span class="dot"></span><span class="lbl">' + LABELS[current] + '</span>';
     btn.addEventListener('click', (e) => {
       e.stopPropagation();

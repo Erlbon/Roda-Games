@@ -1,6 +1,6 @@
 // Roda-Games shared theme & canvas rendering layer for Simon Tatham's Puzzles.
 // Supports all three looks with Roda Deco geometry:
-//   'tactile'  — Sunlit Tactile Tabletop (default in Light mode)
+//   'tactile'  — Metal Light, Roda's silver and steel blue theme (default in Light mode)
 //   'deco'     — Roda Dark slate & warm amber brass (default in Dark mode)
 //   'phosphor' — Deep obsidian & luminous vector optics
 // Every canvas enhancement stays strictly inside each primitive's bounds so
@@ -10,7 +10,7 @@
   const STORAGE_KEY = 'roda-games-theme';
   const ORDER = ['tactile', 'deco', 'phosphor'];
   const LABELS = {
-    tactile: '\u25C6 Tactile',
+    tactile: '\u25C6 Metal',
     deco: '\u25C6 Deco',
     phosphor: '\u25C6 Phosphor',
   };
@@ -39,28 +39,29 @@
       teal: '#45C4B0',
       warn: '#E8A33D',
     },
+    // Roda's Metal Light theme (src/Roda/Themes/Metal Light.xaml): silver, steel blue, navy lettering.
     tactile: {
       isLight: true,
-      bg: '#F4EFE4',
-      sunken: '#E4DAC6',
-      raised: '#FFFDF8',
+      bg: '#F0F1F3',
+      sunken: '#D9DCE1',
+      raised: '#F7F8F9',
       raisedTop: '#FFFFFF',
-      raisedBot: '#E6DCCB',
-      pipeCasing: '#9D8E78',
+      raisedBot: '#CDD1D7',
+      pipeCasing: '#8E949C',
       hi: '#FFFFFF',
-      lo: '#B2A38C',
-      grid: '#BEB09B',
-      gridStrong: '#2B241E',
-      text: '#221E1A',
-      muted: '#665A4D',
-      accent: '#C85A32',
-      accentHi: '#E07C56',
-      info: '#2F5D8C',
-      good: '#3E7B64',
-      danger: '#B83D2D',
-      purple: '#734B7F',
-      teal: '#2D7A78',
-      warn: '#C98E2B',
+      lo: '#9AA0A8',
+      grid: '#AEB3BB',
+      gridStrong: '#1D2330',
+      text: '#1D2330',
+      muted: '#5A616C',
+      accent: '#3C5F86',
+      accentHi: '#5B84B1',
+      info: '#1F7A8C',
+      good: '#3F7D2E',
+      danger: '#9B2D2D',
+      purple: '#6A4C86',
+      teal: '#8A3A5C',
+      warn: '#8A6410',
     },
     phosphor: {
       isLight: false,
@@ -85,6 +86,22 @@
       teal: '#38F2D6',
       warn: '#FFD147',
     },
+  };
+
+  // Puzzles whose rules speak of black and white: a dark look gives them a slate board, so that black stays black.
+  const BLACK_AND_WHITE = ['galaxies', 'mosaic', 'pattern', 'pearl', 'range', 'singles', 'unruly'];
+  const SLATE_BOARD = Object.assign({}, THEMES.tactile, {
+    isLight: false, bg: '#8993A6', sunken: '#7C869A', raised: '#F2F4F8', hi: '#F2F4F8',
+    grid: '#596275', muted: '#353D4E', text: '#0B0F16', gridStrong: '#0B0F16', lo: '#596275',
+  });
+
+  // Where colour is the game, upstream's own colour decides the piece, the same in every look.
+  const PIECE_PUZZLES = ['flood', 'guess', 'samegame'];
+  const PIECES = {
+    '#ff0000': '#C23B32', '#ffff00': '#E8C33A', '#b3b300': '#E8C33A', '#00ff00': '#3E9B3E', '#008000': '#3E9B3E',
+    '#0000ff': '#2F62C0', '#334dff': '#2F62C0', '#ff8000': '#E8781E', '#8000b3': '#7A3BA8', '#804d4d': '#7A5038',
+    '#66ccff': '#63BDE8', '#8080ff': '#63BDE8', '#b3ffb3': '#AEE0A0', '#33cc33': '#AEE0A0',
+    '#ff99ff': '#E890D0', '#ff8080': '#F0A0A0', '#80ffff': '#5FD6C8',
   };
 
   function resolveInitialTheme() {
@@ -164,7 +181,7 @@
         2: th.grid,                                         // COL_BORDER
         3: th.muted,                                        // COL_WIRE (unpowered)
         4: current === 'phosphor' ? th.purple : th.info,    // COL_ENDPOINT (unpowered)
-        5: current === 'phosphor' ? th.good   : th.accent,  // COL_POWERED
+        5: current === 'phosphor' ? th.good : th.isLight ? '#1667C9' : th.accent, // COL_POWERED, far from the grey wire
         6: th.danger,                                       // COL_BARRIER
         7: th.danger,                                       // COL_ERR
       };
@@ -202,11 +219,11 @@
     }
     if (puzzleId === 'lightup') {
       const map = {
-        0: th.sunken,     // COL_BACKGROUND
-        1: th.grid,       // COL_GRID
-        2: th.isLight ? '#2B241E' : '#0B0F16', // COL_BLACK (wall)
+        0: th.isLight ? th.sunken : th.raisedTop, // COL_BACKGROUND
+        1: th.isLight ? th.grid : th.lo,          // COL_GRID
+        2: th.isLight ? '#1D2330' : '#05070B',    // COL_BLACK (wall)
         3: th.accentHi,   // COL_LIGHT (bulb)
-        4: th.isLight ? '#EFE0B8' : '#2C2A22', // COL_LIT (illuminated)
+        4: th.isLight ? '#F6E7AE' : '#2C2A22', // COL_LIT (illuminated)
         5: th.danger,     // COL_ERROR
         6: th.accent,     // COL_CURSOR
       };
@@ -221,37 +238,65 @@
       };
       if (map[idx] !== undefined) return map[idx];
     }
+    if (puzzleId === 'map') {
+      // the four region colours, pale enough for the black borders to stay clear
+      const map = { 2: th.danger, 3: th.warn, 4: th.good, 5: th.accent };
+      if (map[idx] !== undefined) return mix(map[idx], th.bg, 0.3);
+    }
     return null;
   }
 
-  function remapColour(idx, rawHex) {
-    const th = THEMES[current];
-    const override = pilotColour(idx, th);
-    if (override) return override;
+  function mix(a, b, k) {
+    const x = parseHex(a), y = parseHex(b);
+    return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('');
+  }
 
-    if (idx === 0) return th.bg;
-    const rgb = parseHex(rawHex);
-    if (!rgb) return rawHex;
-    const [r, g, b] = rgb;
+  function measure([r, g, b]) {
     const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    const sat = max === 0 ? 0 : (max - min) / max;
-    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return { sat: max === 0 ? 0 : (max - min) / max, lum: (0.299 * r + 0.587 * g + 0.114 * b) / 255 };
+  }
 
-    if (sat < 0.14) {
-      if (lum < 0.15) return th.text;
-      if (lum > 0.90) return th.isLight ? th.raised : th.hi;
-      if (lum > 0.72) return th.bg;
-      if (lum > 0.45) return th.grid;
-      return th.muted;
-    }
-
+  // The look's colour that stands for a hue, or null when it has none.
+  function swatch(th, [r, g, b]) {
     if (r > g * 1.4 && r > b * 1.4) return th.danger;
     if (g > r * 1.3 && g > b * 1.3) return th.good;
     if (b > r * 1.3 && b > g * 1.2) return th.info;
     if (r > 180 && g > 150 && b < 110) return th.warn;
     if (g > 150 && b > 150 && r < 110) return th.accent;
     if (r > 140 && b > 140 && g < 110) return th.purple;
-    return rawHex;
+    return null;
+  }
+
+  // Greys run along one ramp, so that two different greys never become one.
+  function grey(th, lum) {
+    const ramp = [[0, th.text], [0.45, th.muted], [0.72, th.grid], [0.9, th.bg], [1, th.isLight ? th.raised : th.hi]];
+    const i = ramp.findIndex(([at]) => lum <= at);
+    if (i <= 0) return ramp[0][1];
+    const [from, a] = ramp[i - 1], [to, b] = ramp[i];
+    return mix(a, b, (lum - from) / (to - from));
+  }
+
+  function remapColour(idx, rawHex) {
+    const th = BLACK_AND_WHITE.includes(puzzleId) && !THEMES[current].isLight ? SLATE_BOARD : THEMES[current];
+    const override = pilotColour(idx, th);
+    if (override) return override;
+
+    if (idx === 0) return th.bg;
+    const rgb = parseHex(rawHex);
+    if (!rgb) return rawHex;
+    if (PIECE_PUZZLES.includes(puzzleId) && PIECES[rawHex]) return PIECES[rawHex];
+    const { sat, lum } = measure(rgb);
+    if (sat < 0.14) return grey(th, lum);
+
+    // The first colour of a hue takes the look's swatch; a different one of the same hue keeps its own,
+    // toned towards the look, so that the two can still be told apart. Signpost's pale chain colours all keep their own.
+    const stands = swatch(th, rgb);
+    const taken = stands && rawColours.some((other, j) => {
+      const o = j < idx && other !== rawHex && parseHex(other);
+      return o && measure(o).sat >= 0.14 && swatch(th, o) === stands;
+    });
+    if (stands && !taken && !(puzzleId === 'signpost' && lum > 0.4)) return stands;
+    return mix(rawHex, th.isLight ? th.muted : th.bg, th.isLight ? 0.18 : 0.2 + 0.35 * lum);
   }
 
   function refreshAllColours() {
@@ -356,7 +401,7 @@
           ctx.lineWidth = 1.5;
           ctx.strokeRect(x + 0.75, y + 0.75, Math.max(0, w - 1.5), Math.max(0, h - 1.5));
           // Glowing center pip on server hub
-          ctx.fillStyle = isPowered ? (th.isLight ? '#FFFDF8' : '#12171F') : th.accent;
+          ctx.fillStyle = isPowered ? (th.isLight ? '#FFFFFF' : '#12171F') : th.accent;
           ctx.beginPath();
           ctx.arc(x + w / 2, y + h / 2, Math.max(2.5, Math.min(w, h) * 0.2), 0, Math.PI * 2);
           ctx.fill();
@@ -372,14 +417,14 @@
           ctx.fillStyle = fill;
           ctx.fillRect(x, y + inset, w, Math.max(1.5, h - inset * 2));
           if (isPowered) {
-            ctx.fillStyle = th.isLight ? 'rgba(255,253,248,0.75)' : 'rgba(255,255,255,0.75)';
+            ctx.fillStyle = th.isLight ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.75)';
             ctx.fillRect(x, y + h * 0.4, w, Math.max(1, h * 0.22));
           }
         } else if (h > w && w >= 3) {
           ctx.fillStyle = fill;
           ctx.fillRect(x + inset, y, Math.max(1.5, w - inset * 2), h);
           if (isPowered) {
-            ctx.fillStyle = th.isLight ? 'rgba(255,253,248,0.75)' : 'rgba(255,255,255,0.75)';
+            ctx.fillStyle = th.isLight ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.75)';
             ctx.fillRect(x + w * 0.4, y, Math.max(1, w * 0.22), h);
           }
         } else {
@@ -411,14 +456,14 @@
           ctx.clip();
           ctx.fillStyle = th.isLight ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.16)';
           ctx.fillRect(b.x, b.y, b.w, Math.max(1.5, b.h * 0.1));
-          ctx.fillStyle = th.isLight ? 'rgba(43,36,30,0.12)' : 'rgba(0,0,0,0.34)';
+          ctx.fillStyle = th.isLight ? 'rgba(29,35,48,0.12)' : 'rgba(0,0,0,0.34)';
           ctx.fillRect(b.x, b.y + b.h - Math.max(1.5, b.h * 0.1), b.w, Math.max(1.5, b.h * 0.1));
         } else {
           // Revealed sunken tile: subtle inset shadow at top
           ctx.fillStyle = th.sunken;
           ctx.fill();
           ctx.clip();
-          ctx.fillStyle = th.isLight ? 'rgba(43,36,30,0.06)' : 'rgba(0,0,0,0.22)';
+          ctx.fillStyle = th.isLight ? 'rgba(29,35,48,0.06)' : 'rgba(0,0,0,0.22)';
           ctx.fillRect(b.x, b.y, b.w, 1.5);
         }
         ctx.restore();
@@ -442,7 +487,7 @@
           ctx.strokeStyle = th.isLight ? th.text : '#FFFFFF';
           ctx.lineWidth = 1.5;
           ctx.stroke();
-          ctx.fillStyle = th.isLight ? '#FFFDF8' : '#12171F';
+          ctx.fillStyle = th.isLight ? '#FFFFFF' : '#12171F';
           ctx.beginPath();
           ctx.arc(cx + 0.5, cy + 0.5, Math.max(2.5, b.w * 0.16), 0, Math.PI * 2);
           ctx.fill();
@@ -478,7 +523,7 @@
           ctx.lineWidth = 1.5;
           ctx.stroke();
           // Inner luminous core
-          ctx.fillStyle = th.isLight ? '#FFFDF8' : '#FFFFFF';
+          ctx.fillStyle = th.isLight ? '#FFFFFF' : '#FFFFFF';
           ctx.beginPath();
           ctx.arc(cx, cy, Math.max(2, r * 0.26), 0, Math.PI * 2);
           ctx.fill();
@@ -538,7 +583,7 @@
       if (colourIdx === 5) {
         // Powered conduit: bold luminous core with a white filament (colour + structure cue)
         line(width * 1.9, coloursArr[5]);
-        line(Math.max(1, width * 0.6), th.isLight ? '#FFFDF8' : '#FFFFFF');
+        line(Math.max(1, width * 0.6), th.isLight ? '#FFFFFF' : '#FFFFFF');
         ctx.restore();
         return true;
       }
@@ -569,7 +614,7 @@
       if (puzzleId === 'mines' && fillIdx === 14 && r >= 4) {
         ctx.save();
         const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
-        g.addColorStop(0, th.isLight ? '#5A5248' : '#7A88A1');
+        g.addColorStop(0, th.isLight ? '#5A616C' : '#7A88A1');
         g.addColorStop(1, coloursArr[14]);
         ctx.fillStyle = g;
         ctx.beginPath();
@@ -592,7 +637,7 @@
     btn.type = 'button';
     btn.id = 'roda-look-btn';
     btn.textContent = LABELS[current];
-    btn.title = 'Switch visual look (Tactile Light / Roda Deco / Phosphor)';
+    btn.title = 'Switch visual look (Metal Light / Roda Deco / Phosphor)';
     btn.addEventListener('click', () => {
       window.RodaPuzzleTheme.cycle();
       btn.blur();

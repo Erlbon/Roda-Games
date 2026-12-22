@@ -1,8 +1,8 @@
 // Step 3 visual upgrade for LittleJS Snake:
-// Dual/triple Roda looks (Deco, Tactile Light, Phosphor), double-line Deco arena,
+// Dual/triple Roda looks (Deco, Metal Light, Phosphor), double-line Deco arena,
 // subtle architectural grid, diamond target pickup with pulsing ring, tapered
 // bevelled body segments with crisp directional eyes, reduced-motion safety & Jost HUD.
-export function patchSnake(html) {
+export default function (html) {
   let out = html.replace(/\r\n/g, '\n');
 
   const startMarker = 'function gameRender()';
@@ -24,10 +24,7 @@ export function patchSnake(html) {
     // playfield — centered at (0, fieldOffsetY) with double-line Roda Deco frame
     const fieldSize   = vec2(gridW*cellSize, gridH*cellSize);
     const fieldCenter = vec2(0, fieldOffsetY);
-    drawRect(fieldCenter, fieldSize.add(vec2(.62)), RodaTheme.color('lineBright'));
-    drawRect(fieldCenter, fieldSize.add(vec2(.42)), bgCol);
-    drawRect(fieldCenter, fieldSize.add(vec2(.20)), RodaTheme.color('line'));
-    drawRect(fieldCenter, fieldSize, RodaTheme.color('sunken'));
+    RodaTheme.frame(fieldCenter, fieldSize, RodaTheme.color('sunken'), [.62, .42, .2]);
 
     // subtle architectural grid lines
     {
@@ -124,7 +121,7 @@ function drawSnake(s)
 
     if (s.alive)
     {
-        const pupilCol = th.isLight ? RodaTheme.hex('#FFFDF8') : RodaTheme.hex('#12171F');
+        const pupilCol = th.isLight ? RodaTheme.hex('#FFFFFF') : RodaTheme.hex('#12171F');
         drawRect(eyeA, vec2(.18), pupilCol);
         drawRect(eyeB, vec2(.18), pupilCol);
     }

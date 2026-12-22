@@ -1,7 +1,7 @@
 /* Roda-Games shared theme for LittleJS Arcade
  * Three looks sharing Roda Deco structural grammar:
  *   deco     - Roda Dark slate & warm amber brass
- *   tactile  - Sunlit Tactile Tabletop (light) with Deco cut corners & double rules
+ *   tactile  - Metal Light (silver & steel blue) with Deco cut corners & double rules
  *   phosphor - Deep obsidian & luminous vector optics with Deco structure
  * Offline only: local Jost (OFL 1.1) font, zero external requests.
  */
@@ -54,26 +54,26 @@
 }
 
 :root[data-roda-theme="tactile"] {
-  --rg-bg: #E9E2D4;
-  --rg-panel: rgba(246, 241, 231, 0.96);
-  --rg-panel-solid: #F6F1E7;
-  --rg-raised-top: #FFFDF9;
-  --rg-raised-bot: #E3D9C8;
+  --rg-bg: #D9DCE1;
+  --rg-panel: rgba(240, 241, 243, 0.96);
+  --rg-panel-solid: #F0F1F3;
+  --rg-raised-top: #FFFFFF;
+  --rg-raised-bot: #CDD1D7;
   --rg-raised-hover-top: #FFFFFF;
-  --rg-raised-hover-bot: #ECE3D3;
-  --rg-sunken: #DDD3C1;
-  --rg-line: #BCAE99;
-  --rg-line-hi: #8E7F6B;
-  --rg-accent: #C85A32;
-  --rg-accent-hi: #DF7750;
-  --rg-accent-lo: #9E3E1C;
-  --rg-accent-fg: #FFFDF9;
-  --rg-text: #221E1A;
-  --rg-muted: #5F5448;
-  --rg-backdrop: rgba(34, 30, 26, 0.42);
+  --rg-raised-hover-bot: #C9D3DF;
+  --rg-sunken: #C8CCD3;
+  --rg-line: #AEB3BB;
+  --rg-line-hi: #8E949C;
+  --rg-accent: #3C5F86;
+  --rg-accent-hi: #4A719C;
+  --rg-accent-lo: #2F4C6C;
+  --rg-accent-fg: #FFFFFF;
+  --rg-text: #1D2330;
+  --rg-muted: #5A616C;
+  --rg-backdrop: rgba(29, 35, 48, 0.42);
   --rg-top-hl: rgba(255, 255, 255, 0.85);
-  --rg-bot-sh: rgba(43, 36, 30, 0.22);
-  --rg-glow: rgba(200, 90, 50, 0.22);
+  --rg-bot-sh: rgba(29, 35, 48, 0.22);
+  --rg-glow: rgba(60, 95, 134, 0.22);
   --rg-font: 'Jost', system-ui, -apple-system, sans-serif;
 }
 
@@ -146,6 +146,19 @@ html, body {
   margin-bottom: 8px !important;
   border-bottom: 3px double var(--rg-line-hi);
   color: var(--rg-accent) !important;
+  /* the games' own title effects (rainbow, fire, neon, gold) stay off: ornament, never costume */
+  background: none !important;
+  -webkit-text-fill-color: var(--rg-accent) !important;
+  text-shadow: none !important;
+  filter: none !important;
+  animation: none !important;
+}
+#littlejs-menus .ljs-menu-title span {
+  animation: none !important;
+  transform: none !important;
+}
+#littlejs-menus .ljs-fx-spark {
+  display: none !important;
 }
 
 #littlejs-menus .ljs-menu-subtitle {
@@ -200,8 +213,7 @@ html, body {
 }
 
 /* Corner toolbar buttons */
-#littlejs-menus .ljs-toolbar-btn,
-#littlejs-menus .ljs-toolbar button {
+#littlejs-menus .ljs-menu-toolbar button {
   border-radius: 0 !important;
   background: linear-gradient(180deg, var(--rg-raised-top) 0%, var(--rg-raised-bot) 100%) !important;
   color: var(--rg-text) !important;

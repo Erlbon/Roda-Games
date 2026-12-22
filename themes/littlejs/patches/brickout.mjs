@@ -1,8 +1,8 @@
 // Pilot visual upgrade for LittleJS Brickout:
-// Dual/triple Roda looks (Deco, Tactile Light, Phosphor), double-line Deco arena,
+// Dual/triple Roda looks (Deco, Metal Light, Phosphor), double-line Deco arena,
 // top-lit bevelled bricks in cohesive theme palettes, crisp geometric powerup
 // emblems replacing raw emojis, reduced-motion-safe ball trail & HUD.
-export function patchBrickout(html) {
+export default function (html) {
   let out = html;
 
   // 1. Replace drawPowerLetter + drawBeveled
@@ -16,46 +16,8 @@ function drawPowerLetter(pos, type, scale = 1)
 {
     const th = RodaTheme.palette();
     const glyph = RODA_POWER_GLYPH[type] || type;
-    const fg = th.isLight ? RodaTheme.hex('#FFFDF9') : RodaTheme.hex('#12171F');
+    const fg = th.isLight ? RodaTheme.hex('#FFFFFF') : RodaTheme.hex('#12171F');
     drawText(glyph, pos.add(vec2(0, -.03)), .72 * scale, fg, 0, undefined, 'center', 'Jost, sans-serif');
-}
-
-function shade(c, amount)
-{
-    return new Color(
-        clamp(c.r * amount, 0, 1),
-        clamp(c.g * amount, 0, 1),
-        clamp(c.b * amount, 0, 1),
-        c.a,
-    );
-}
-
-// Top-lit Roda Deco bevelled brick / paddle
-function drawBeveled(pos, size, color)
-{
-    const th = RodaTheme.palette();
-    drawRect(pos.add(vec2(0, -.05)), size, th.isLight ? rgb(.13,.11,.10,.16) : rgb(0,0,0,.38));
-    drawRect(pos, size, shade(color, th.isLight ? .72 : .55));
-    const inner = size.subtract(vec2(.14, .14));
-    drawRect(pos, inner, color);
-    // Upper lit facet
-    drawRect(
-        pos.add(vec2(0, inner.y * .22)),
-        vec2(inner.x, inner.y * .48),
-        shade(color, 1.14),
-    );
-    // Crisp top specular rule
-    drawRect(
-        pos.add(vec2(0, inner.y / 2 - .05)),
-        vec2(inner.x - .18, .055),
-        th.isLight ? rgb(1, 1, 1, .65) : rgb(1, 1, 1, .32),
-    );
-    // Bottom shadow edge
-    drawRect(
-        pos.add(vec2(0, -inner.y / 2 + .04)),
-        vec2(inner.x - .12, .05),
-        rgb(0, 0, 0, .26),
-    );
 }
 
 `;
@@ -73,6 +35,40 @@ function drawBeveled(pos, size, color)
     return RodaTheme.hex(pal[row % pal.length]);
 }
 
+// Glossy enameled Art Deco bakelite brick with cast shadow, rim bevel, and bright glass sheen
+function drawEnameledBrick(pos, size, fill)
+{
+    const th = RodaTheme.palette();
+    // Cast drop shadow
+    drawRect(pos.add(vec2(0.05, -0.09)), size, rgb(0, 0, 0, th.isLight ? .20 : .45));
+    // Outer dark rim
+    drawRect(pos, size, RodaTheme.shade(fill, th.isLight ? .62 : .42));
+    // Main enamel body
+    const inner = size.subtract(vec2(.12, .12));
+    drawRect(pos, inner, fill);
+    // Upper lit half (curved glass-like sheen)
+    drawRect(pos.add(vec2(0, inner.y * .22)), vec2(inner.x - .04, inner.y * .46), RodaTheme.shade(fill, 1.24));
+    // Crisp top specular strip
+    drawRect(pos.add(vec2(0, inner.y * .40)), vec2(inner.x - .18, .075), rgb(1, 1, 1, th.isLight ? .72 : .48));
+    // Bottom recessed shade
+    drawRect(pos.add(vec2(0, -inner.y * .38)), vec2(inner.x - .04, inner.y * .16), rgb(0, 0, 0, .28));
+    // Fine Art Deco hairline inner groove
+    drawRect(pos, vec2(inner.x - .36, .03), rgb(1, 1, 1, .16));
+}
+
+// Brushed metal Deco corner tick inside the cabinet
+function drawCabinetDecoTicks(center, size, col)
+{
+    const hx = size.x / 2 - .55, hy = size.y / 2 - .55, l = 1.6, t = .09;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1])
+    {
+        const cx = center.x + sx * hx, cy = center.y + sy * hy;
+        drawRect(vec2(cx - sx * l / 2, cy), vec2(l, t), col);
+        drawRect(vec2(cx, cy - sy * l / 2), vec2(t, l), col);
+        drawRect(vec2(cx - sx * .28, cy - sy * .28), vec2(.24, .24), col, PI / 4);
+    }
+}
+
 function gameRender()
 {
     const th = RodaTheme.palette();
@@ -80,12 +76,13 @@ function gameRender()
     canvasClearColor = bgCol;
     const center = levelSize.scale(.5);
 
-    // Outer backdrop & double-line Roda Deco arena frame
+    // Outer backdrop & double-line Roda Deco brushed-cabinet frame
     drawRect(cameraPos, levelSize.scale(3), bgCol);
-    drawRect(center, levelSize.add(vec2(.44)), RodaTheme.color('lineBright'));
-    drawRect(center, levelSize.add(vec2(.28)), bgCol);
-    drawRect(center, levelSize.add(vec2(.12)), RodaTheme.color('line'));
-    drawRect(center, levelSize, RodaTheme.color('sunken'));
+    RodaTheme.frame(center, levelSize, RodaTheme.color('sunken'), [.56, .34, .14]);
+    // Subtle overhead cabinet lamp spotlight
+    drawTile(center.add(vec2(0, levelSize.y * .18)), vec2(levelSize.x * .95, levelSize.y * .9), icons.circle,
+        th.isLight ? rgb(1, 1, 1, .28) : rgb(1, 1, 1, .04));
+    drawCabinetDecoTicks(center, levelSize, RodaTheme.color('lineBright', .55));
 
     const rm = RodaTheme.reducedMotion();
 
@@ -96,12 +93,12 @@ function gameRender()
 
         if (b.type === BRICK_UNBREAKABLE)
         {
-            drawBeveled(b.pos, b.size, RodaTheme.color('lineBright'));
-            drawRect(b.pos, vec2(b.size.x - .55, .07), RodaTheme.color('bg', .5));
+            drawEnameledBrick(b.pos, b.size, RodaTheme.color('lineBright'));
+            drawRect(b.pos, vec2(b.size.x - .55, .07), RodaTheme.color('bg', .55));
         }
         else if (b.type === BRICK_TOUGH)
         {
-            drawBeveled(b.pos, b.size, RodaTheme.color('accent'));
+            drawEnameledBrick(b.pos, b.size, RodaTheme.color('accent'));
             if (b.hp >= b.maxHp)
                 drawRect(b.pos, vec2(.34, .34), RodaTheme.color('bg'), PI / 4);
         }
@@ -110,11 +107,11 @@ function gameRender()
             const pulse = rm ? 1 : (1 + .025 * sin(time * 5 + b.pos.x));
             const col = rodaBrickColor(b);
             drawRect(b.pos, b.size.scale(pulse), RodaTheme.color('accentHi'));
-            drawBeveled(b.pos, b.size.subtract(vec2(.16, .16)).scale(pulse), col);
+            drawEnameledBrick(b.pos, b.size.subtract(vec2(.16, .16)).scale(pulse), col);
             drawPowerLetter(b.pos, b.dropType, pulse);
         }
         else
-            drawBeveled(b.pos, b.size, rodaBrickColor(b));
+            drawEnameledBrick(b.pos, b.size, rodaBrickColor(b));
     }
 
     // shatter (fading destroyed bricks)
@@ -131,7 +128,7 @@ function gameRender()
         const pulse = rm ? 1 : (1 + .12 * sin(time * 7));
         const c = RodaTheme.color('accent');
         drawRect(p.pos, p.size.scale(1.35 * pulse), c.withAlpha(.22));
-        drawBeveled(p.pos, p.size, c);
+        RodaTheme.bevel(p.pos, p.size, c);
         drawPowerLetter(p.pos, p.type);
     }
 
@@ -153,7 +150,7 @@ function gameRender()
             1,
         );
     }
-    drawBeveled(paddlePos, paddleSize, paddleCol);
+    RodaTheme.bevel(paddlePos, paddleSize, paddleCol);
     drawRect(paddlePos, vec2(paddleSize.x - 1.0, .08), RodaTheme.color('text', .85));
 
     // balls
@@ -207,7 +204,7 @@ function gameRenderPost()
         drawTextScreen(\`SCORE  \${score}\`, vec2(20, 22), 26, RodaTheme.color('accent'), 2, sh, 'left', 'Jost, sans-serif');
         drawTextScreen(\`WAVE \${wave}  ·  LEVEL \${level}/\${LEVELS.length}\`,
             vec2(mainCanvasSize.x / 2, 22), 22, RodaTheme.color('text'), 2, sh, 'center', 'Jost, sans-serif');
-        drawTextScreen(\`LIVES  \${lives}\`, vec2(mainCanvasSize.x - 120, 22), 26, RodaTheme.color('text'), 2, sh, 'right', 'Jost, sans-serif');
+        drawTextScreen(\`LIVES  \${lives}\`, vec2(mainCanvasSize.x - 180, 22), 26, RodaTheme.color('text'), 2, sh, 'right', 'Jost, sans-serif');
 
         if (combo >= 2)
         {
