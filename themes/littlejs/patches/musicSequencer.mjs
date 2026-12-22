@@ -117,5 +117,7 @@ class UIRule extends UIObject
     out = swap(out, `    canvasClearColor = GRAY;`, `    canvasClearColor = RodaTheme.live('bg');
     new UIRule(vec2(630, 464));
     new UIRule(vec2(622, 456));`);
+    out = swap(out, `    uiSystem.nativeHeight = max(490, 660 * mainCanvasSize.y / mainCanvasSize.x);`,
+        `    uiSystem.nativeHeight = max(540, 760 * mainCanvasSize.y / mainCanvasSize.x);`);
     return swap(out, `{type:'button', id:'clear', label:'🗑',`, `{type:'button', id:'clear', label:'✕',`);
 }

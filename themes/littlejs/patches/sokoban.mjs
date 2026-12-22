@@ -1,4 +1,5 @@
-// Sokoban: steel walls, silver/slate floor, bevelled crates that turn green and gain a mark on a target, Jost HUD.
+// Sokoban: real East-Delta maple wood crates with corner brass nails & diagonal braces,
+// dark walnut & brushed-slate warehouse walls, stone floor tiles, glossy 3D player token, Jost HUD.
 export default function (html, { swap, between }) {
     let out = swap(html, `        titleFx: {fill:'hardshadow', color:'#fb3', motion:'jelly'},
 `, '');
@@ -8,26 +9,85 @@ const COLOR_WALL`, `// Game state`, `// Colors
 const COLOR_TARGET = RodaTheme.live('danger');
 const COLOR_BOX_ON_TARGET = RodaTheme.live('good');
 
+let skCrateTile = null, skCrateOkTile = null, skWallTile = null, skDotTile = null;
+function paintCrate(tile, tint) {
+    return drawToTexture(tile, ctx => {
+        const S = DRAW_SIZE;
+        const pad = 22;
+        const wood = RodaMaterials.WOOD_PRESETS.deco;
+        RodaMaterials.paintWoodVeneer(ctx, 0, 0, S, S, Object.assign({}, wood.lightSq, {
+            cropScale: 0.45, seed: tint ? 71 : 43, tint, bevel: false, sheen: 0.18,
+        }));
+        // Outer crate framing battens
+        ctx.strokeStyle = 'rgba(42,22,8,0.58)';
+        ctx.lineWidth = 36;
+        ctx.strokeRect(18, 18, S - 36, S - 36);
+        // Diagonal brace
+        ctx.lineWidth = 26;
+        ctx.beginPath();
+        ctx.moveTo(pad + 18, S - pad - 18);
+        ctx.lineTo(S - pad - 18, pad + 18);
+        ctx.stroke();
+        // Crisp inner bevel
+        ctx.strokeStyle = 'rgba(255,235,195,0.42)';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(42, 42, S - 84, S - 84);
+        // Corner brass nails
+        ctx.fillStyle = tint ? '#E6FFF0' : '#E8B85D';
+        for (const [nx, ny] of [[24,24],[S-24,24],[24,S-24],[S-24,S-24]]) {
+            ctx.beginPath(); ctx.arc(nx, ny, 9, 0, PI * 2); ctx.fill();
+        }
+        if (tint) {
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.beginPath();
+            ctx.moveTo(S/2, S/2 - 64); ctx.lineTo(S/2 + 64, S/2);
+            ctx.lineTo(S/2, S/2 + 64); ctx.lineTo(S/2 - 64, S/2);
+            ctx.closePath(); ctx.fill();
+        }
+    }, 'sokoban wood crate');
+}
+
+function bakeSokobanSprites() {
+    initDrawToTexture(4);
+    const th = RodaTheme.get();
+    const wood = RodaMaterials.WOOD_PRESETS[th] || RodaMaterials.WOOD_PRESETS.tactile;
+    skCrateTile = paintCrate(0, null);
+    skCrateOkTile = paintCrate(1, 'rgba(38,160,96,0.46)');
+    skWallTile = drawToTexture(2, ctx => {
+        const S = DRAW_SIZE;
+        RodaMaterials.paintWoodVeneer(ctx, 0, 0, S, S, Object.assign({}, wood.frame, {
+            cropScale: 0.40, seed: 199, bevel: true, sheen: 0.20,
+        }));
+        ctx.strokeStyle = wood.trim;
+        ctx.globalAlpha = 0.28;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(20, 20, S - 40, S - 40);
+        ctx.globalAlpha = 1;
+    }, 'sokoban wall block');
+    skDotTile = drawToTexture(3, ctx => {
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(DRAW_SIZE / 2, DRAW_SIZE / 2, DRAW_SIZE * 0.46, 0, PI * 2);
+        ctx.fill();
+    }, 'solid dot');
+}
+
+function ensureSokobanSprites() {
+    if (!skCrateTile) {
+        bakeSokobanSprites();
+        RodaTheme.onChange(bakeSokobanSprites);
+        RodaMaterials.loadWoodPhotos(bakeSokobanSprites);
+    }
+}
+
 `);
 
     out = between(out, `function drawBox(pos, onTarget)`, `///////////////////////////////////////////////////////////////////////////////
 async function gameInit()`, `function drawBox(pos, onTarget)
 {
-    const color = onTarget ? COLOR_BOX_ON_TARGET : RodaTheme.hex(RodaTheme.palette().bricks[1]);
-    const size = .85;
-
-    RodaTheme.bevel(pos, vec2(size), color);
-
-    // Inner cross pattern
-    const lineColor = RodaTheme.shade(color, .7);
-    drawRect(pos, vec2(size * .6, size * .12), lineColor);
-    drawRect(pos, vec2(size * .12, size * .6), lineColor);
-
-    // Checkmark if on target
-    if (onTarget)
-    {
-        drawRect(pos, vec2(size * .3), rgb(1,1,1,.75), PI/4);
-    }
+    ensureSokobanSprites();
+    drawRect(pos.add(vec2(0.06, -0.09)), vec2(.88), rgb(0, 0, 0, 0.34));
+    drawTile(pos, vec2(.88), onTarget ? skCrateOkTile : skCrateTile);
 }
 
 function drawPlayer(pos)
@@ -35,46 +95,39 @@ function drawPlayer(pos)
     const size = .75;
     const bobOffset = RodaTheme.reducedMotion() ? 0 : sin(time * 4) * .03;
     const drawPos = pos.add(vec2(0, bobOffset));
-    // phosphor's and slate's blue is 'info'; in Metal Light the steel blue accent stands further from the green crates
     const color = RodaTheme.color(RodaTheme.palette().isLight ? 'accent' : 'info');
 
     RodaTheme.disc(drawPos, size, color);
 
-    // Face - eyes
     const eyeOffset = .15;
     const eyeSize = .14;
     const dark = RodaTheme.hex('#12171F');
-    drawTile(drawPos.add(vec2(-eyeOffset, .1)), vec2(eyeSize), icons.circle, WHITE);
-    drawTile(drawPos.add(vec2(eyeOffset, .1)), vec2(eyeSize), icons.circle, WHITE);
-    drawTile(drawPos.add(vec2(-eyeOffset, .08)), vec2(eyeSize * .5), icons.circle, dark);
-    drawTile(drawPos.add(vec2(eyeOffset, .08)), vec2(eyeSize * .5), icons.circle, dark);
-
-    // Smile
+    drawTile(drawPos.add(vec2(-eyeOffset, .1)), vec2(eyeSize), skDotTile, WHITE);
+    drawTile(drawPos.add(vec2(eyeOffset, .1)), vec2(eyeSize), skDotTile, WHITE);
+    drawTile(drawPos.add(vec2(-eyeOffset, .08)), vec2(eyeSize * .5), skDotTile, dark);
+    drawTile(drawPos.add(vec2(eyeOffset, .08)), vec2(eyeSize * .5), skDotTile, dark);
     drawRect(drawPos.add(vec2(0, -.12)), vec2(.22, .06), dark);
 }
 
 function drawTarget(pos)
 {
     const pulse = RodaTheme.reducedMotion() ? .5 : .5 + sin(time * 3) * .15;
-
-    drawRect(pos, vec2(.34), COLOR_TARGET.scale(1, pulse), PI/4);
-    drawRect(pos, vec2(.16), COLOR_TARGET, PI/4);
+    drawRect(pos, vec2(.36), COLOR_TARGET.scale(1, pulse), PI/4);
+    drawRect(pos, vec2(.18), COLOR_TARGET, PI/4);
 }
 
 `);
 
-    return between(out, `function gameRender()`, `///////////////////////////////////////////////////////////////////////////////
-engineInit(`, `function gameRender()
+    return between(out, `function gameRender()`, `function gameRenderPost()`, `function gameRender()
 {
+    ensureSokobanSprites();
     const light = RodaTheme.palette().isLight;
     canvasClearColor = RodaTheme.color('bg');
     drawRect(cameraPos, vec2(50), canvasClearColor);
 
     const floorCol = RodaTheme.color(light ? 'panel' : 'raisedBot');
-    const wallCol = RodaTheme.color(RodaTheme.get() === 'phosphor' ? 'line' : 'lineBright');
-    RodaTheme.frame(vec2(gridWidth / 2 - 0.5, gridHeight / 2 - 0.5), vec2(gridWidth, gridHeight).add(vec2(.3)));
+    RodaTheme.frame(vec2(gridWidth / 2 - 0.5, gridHeight / 2 - 0.5), vec2(gridWidth, gridHeight).add(vec2(.35)));
 
-    // Draw grid
     for (let y = 0; y < gridHeight; y++)
     {
         for (let x = 0; x < gridWidth; x++)
@@ -82,86 +135,26 @@ engineInit(`, `function gameRender()
             const pos = vec2(x, y);
             const tile = grid[y][x];
 
-            // Draw floor for all non-empty tiles
             if (tile !== EMPTY && tile !== WALL)
                 drawRect(pos, vec2(.96), floorCol);
 
-            // Draw walls: a block with two courses of joints
             if (tile === WALL)
-            {
-                RodaTheme.bevel(pos, vec2(.98), wallCol, .1);
-                const joint = RodaTheme.shade(wallCol, .72);
-                drawRect(pos.add(vec2(0, .15)), vec2(.88, .03), joint);
-                drawRect(pos.add(vec2(0, -.2)), vec2(.88, .03), joint);
-            }
+                drawTile(pos, vec2(.98), skWallTile);
 
-            // Draw targets
             if (tile === TARGET)
-            {
                 drawTarget(pos);
-            }
 
-            // Draw boxes
             if (tile === BOX)
-            {
                 drawBox(pos, false);
-            }
             else if (tile === BOX_ON_TARGET)
             {
-                drawTarget(pos); // Show target underneath
+                drawTarget(pos);
                 drawBox(pos, true);
             }
         }
     }
 
-    // Draw player
     drawPlayer(playerPos);
-}
-
-///////////////////////////////////////////////////////////////////////////////
-function gameRenderPost()
-{
-    // UI - Level info
-    const levelText = \`Level \${currentLevel + 1}/\${LEVELS.length}\`;
-    RodaTheme.hud(levelText, vec2(20, 24), 28, RodaTheme.color('accent'), 'left');
-
-    // Moves and pushes (stacked under level, top-left)
-    const statsText = \`Moves: \${moves}  Pushes: \${pushes}\`;
-    RodaTheme.hud(statsText, vec2(20, 56), 22, RodaTheme.color('text'), 'left');
-
-    // Controls hint
-    const controlsText = 'Arrows/WASD: Move | Z/U: Undo | R: Restart | N/P: Skip';
-    RodaTheme.hud(controlsText, vec2(mainCanvasSize.x / 2, mainCanvasSize.y - 20), 18, RodaTheme.color('muted'));
-
-    // Level complete message
-    if (levelComplete)
-    {
-        // Veil over the board
-        drawRect(cameraPos, vec2(100), RodaTheme.color('bg', .8));
-
-        // Victory message
-        const isLastLevel = currentLevel >= LEVELS.length - 1;
-
-        if (isLastLevel)
-        {
-            RodaTheme.hud('CONGRATULATIONS!', vec2(mainCanvasSize.x / 2, mainCanvasSize.y / 2 - 40), 52);
-            RodaTheme.hud('You completed all levels!', vec2(mainCanvasSize.x / 2, mainCanvasSize.y / 2 + 20), 32, RodaTheme.color('text'));
-        }
-        else
-        {
-            RodaTheme.hud('LEVEL COMPLETE!', vec2(mainCanvasSize.x / 2, mainCanvasSize.y / 2 - 30), 48, RodaTheme.color('good'));
-            RodaTheme.hud(\`Moves: \${moves}  Pushes: \${pushes}\`, vec2(mainCanvasSize.x / 2, mainCanvasSize.y / 2 + 20), 28, RodaTheme.color('text'));
-        }
-
-        if (messageTimer > 1.0)
-        {
-            if (RodaTheme.reducedMotion() || sin(time * 5) > 0)
-            {
-                const nextText = isLastLevel ? 'Click or Space to play again' : 'Click or Space for next level';
-                RodaTheme.hud(nextText, vec2(mainCanvasSize.x / 2, mainCanvasSize.y / 2 + 70), 24, RodaTheme.color('muted'));
-            }
-        }
-    }
 }
 
 `);

@@ -24,27 +24,49 @@ const RODA_GOLF = {
     phosphor: { grass: ['#09201A', '#0D2A21'], plank: ['#182744', '#8AF3FF', '#050810', '#2CE6FF'], pillar: ['#2A4470', '#182744', '#0C1221'], rim: '#2CE6FF' },
 };
 
+let golfRailTile = null, golfFeltTile = null;
+function bakeGolfSprites() {
+    initDrawToTexture(4);
+    const th = RodaTheme.get();
+    const wood = RodaMaterials.WOOD_PRESETS[th] || RodaMaterials.WOOD_PRESETS.tactile;
+    const feltHex = th === 'deco' ? '#1E4638' : th === 'tactile' ? '#5D8C78' : '#0B241E';
+    golfRailTile = drawToTexture(0, ctx => {
+        const S = DRAW_SIZE;
+        RodaMaterials.paintWoodVeneer(ctx, 0, 0, S, S, Object.assign({}, wood.frame, {
+            cropScale: 0.72, seed: 281, bevel: false, sheen: 0.24,
+        }));
+        RodaMaterials.strokeDecoRule(ctx, 8, 8, S - 16, S - 16, wood.trim, 2.2, 5, 1.0);
+    }, 'minigolf walnut frame');
+    golfFeltTile = drawToTexture(1, ctx => {
+        RodaMaterials.paintFelt(ctx, 0, 0, DRAW_SIZE, DRAW_SIZE, {
+            base: feltHex, seed: 97, variance: 9, spotlight: true,
+        });
+    }, 'minigolf baize turf');
+}
+function ensureGolfSprites() {
+    if (!golfRailTile) {
+        bakeGolfSprites();
+        RodaTheme.onChange(bakeGolfSprites);
+        RodaMaterials.loadWoodPhotos(bakeGolfSprites);
+    }
+}
+
 function drawCourseGrass()
 {
-    // Course is always anchored at world (0,0). Don't use \`cameraPos\` here —
-    // in the title-screen preview we shift the camera, but the grass/frame
-    // should still draw at the world origin so they map to the cell center.
+    ensureGolfSprites();
     const origin = vec2();
     const grass = RODA_GOLF[RodaTheme.get()].grass;
 
-    // board round the play area, ruled at both edges (the outer rule runs between the two HUD lines)
-    drawRect(origin, COURSE_SIZE.add(vec2(1.72)), RodaTheme.color('lineBright'));
-    drawRect(origin, COURSE_SIZE.add(vec2(1.48)), RodaTheme.color('raisedBot'));
-    drawRect(origin, COURSE_SIZE.add(vec2(.36)), RodaTheme.color('lineBright'));
-
-    // grass base
-    drawRect(origin, COURSE_SIZE, RodaTheme.hex(grass[0]));
+    // real East-Delta dark walnut frame & woven baize/turf green
+    drawRect(origin.add(vec2(0.10, -0.18)), COURSE_SIZE.add(vec2(2.0)), rgb(0, 0, 0, 0.36));
+    drawTile(origin, COURSE_SIZE.add(vec2(1.76)), golfRailTile);
+    drawTile(origin, COURSE_SIZE, golfFeltTile);
 
 `);
     out = swap(out, `        const dark = i % 2 === 0;
         drawRect(vec2(x, 0), vec2(bandW, COURSE_SIZE.y),
             dark ? rgb(.13,.28,.13) : rgb(.20,.40,.20));`, `        if (i % 2)
-            drawRect(vec2(x, 0), vec2(bandW, COURSE_SIZE.y), RodaTheme.hex(grass[1]));`);
+            drawRect(vec2(x, 0), vec2(bandW, COURSE_SIZE.y), rgb(1, 1, 1, RodaTheme.palette().isLight ? 0.11 : 0.06));`);
     out = swap(out, `rgb(.05,.10,.05,.18));`, `rgb(0,0,0,.08));`);
     out = swap(out, `g.addColorStop(1,   'rgba(0,0,0,.35)');`, `g.addColorStop(1,   \`rgba(0,0,0,\${RodaTheme.palette().isLight ? .1 : .3})\`);`);
 

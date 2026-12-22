@@ -5,6 +5,7 @@ export default function (html, { swap, between }) {
     initDrawToTexture();
     paintSprites();
     RodaTheme.onChange(paintSprites);
+    RodaMaterials.loadWoodPhotos(paintSprites);
 }
 
 function paintSprites()
@@ -85,7 +86,17 @@ function paintSprites()
     };
     [...BALANCE.symbols.map(s => s.emoji), BALANCE.wildEmoji].forEach((emoji, i) =>
         drawToTexture(4 + i, art[emoji], \`symbol \${emoji}\`));
+    const th = RodaTheme.get();
+    const wood = RodaMaterials.WOOD_PRESETS[th] || RodaMaterials.WOOD_PRESETS.tactile;
+    slotCabinetTile = drawToTexture(12, ctx => {
+        const S = DRAW_SIZE;
+        RodaMaterials.paintWoodVeneer(ctx, 0, 0, S, S, Object.assign({}, wood.frame, {
+            cropScale: 0.72, seed: 269, bevel: false, sheen: 0.26,
+        }));
+        RodaMaterials.strokeDecoRule(ctx, 10, 10, S - 20, S - 20, wood.trim, 2.6, 6, 1.2);
+    }, 'slot demon walnut cabinet');
 }
+let slotCabinetTile = null;
 
 `);
 
@@ -106,10 +117,13 @@ function paintSprites()
 `, `        const cabinet = RodaTheme.color('panel');
         if (this.flash > 0)
             drawRect(this.pos, this.size.add(vec2(.3)), RodaTheme.color('accentHi', this.flash));
-        drawRect(this.pos, this.size, RodaTheme.color('lineBright'));
-        drawRect(this.pos, this.size.subtract(vec2(.12)), RodaTheme.color('bg'));
-        drawRect(this.pos, this.size.subtract(vec2(.2)), RodaTheme.color('line'));
-        drawRect(this.pos, this.size.subtract(vec2(.26)), cabinet);
+        drawRect(this.pos.add(vec2(.10, -.18)), this.size.add(vec2(.22)), rgb(0, 0, 0, .38));
+        if (slotCabinetTile)
+            drawTile(this.pos, this.size, slotCabinetTile);
+        else
+            drawRect(this.pos, this.size, cabinet);
+        drawRect(this.pos, this.size.subtract(vec2(.42)), RodaTheme.color('lineBright', .55));
+        drawRect(this.pos, this.size.subtract(vec2(.50)), cabinet);
 `);
     out = swap(out, `drawRect(vec2(x, rowY), vec2(slotW*0.9, windowH), hsl(0,0,.95));   // window bg`,
         `drawRect(vec2(x, rowY), vec2(slotW*0.9, windowH), RodaTheme.color(RodaTheme.palette().isLight ? 'raisedTop' : 'sunken'));   // window bg`);
