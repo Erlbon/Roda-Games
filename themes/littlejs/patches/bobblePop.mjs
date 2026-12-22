@@ -25,22 +25,48 @@ function paintGlassMarble(tile, hex, kind, isLight) {
             ? 'rgb(' + Math.floor(r * 0.68) + ',' + Math.floor(g * 0.68) + ',' + Math.floor(b * 0.68) + ')'
             : 'rgb(' + Math.floor(r * 0.28) + ',' + Math.floor(g * 0.28) + ',' + Math.floor(b * 0.28) + ')';
 
-        // Soft cast shadow (gentle cool grey in Metal Light, deeper in dark themes)
-        ctx.fillStyle = isLight ? 'rgba(29,35,48,0.16)' : 'rgba(0,0,0,0.34)';
-        ctx.beginPath();
-        ctx.arc(cx + R * 0.06, cy + R * 0.10, R * 0.94, 0, PI * 2);
-        ctx.fill();
+        if (isLight) {
+            // Physically accurate translucent glass marble on a bright light surface:
+            // light bounces through the sphere, so edges glow bright/pastel — NEVER fading to black.
+            const pure = 'rgb(' + r + ',' + g + ',' + b + ')';
+            const pastel = 'rgb(' + Math.min(255, Math.round(r * 0.55 + 115)) + ',' + Math.min(255, Math.round(g * 0.55 + 115)) + ',' + Math.min(255, Math.round(b * 0.55 + 115)) + ')';
+            const edgeGlow = 'rgb(' + Math.min(255, Math.round(r * 0.72 + 72)) + ',' + Math.min(255, Math.round(g * 0.72 + 72)) + ',' + Math.min(255, Math.round(b * 0.72 + 72)) + ')';
 
-        // Luminous glass sphere gradient (bright & clean in Metal Light, rich jewel in dark)
-        const grad = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.30, R * 0.06, cx, cy, R);
-        grad.addColorStop(0.0, hi);
-        grad.addColorStop(0.42, mid);
-        grad.addColorStop(0.88, lo);
-        grad.addColorStop(1.0, rim);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(cx, cy, R, 0, PI * 2);
-        ctx.fill();
+            // Offset soft tinted drop shadow (not a dark ring around the sphere)
+            ctx.fillStyle = 'rgba(' + Math.floor(r * 0.35 + 20) + ',' + Math.floor(g * 0.35 + 24) + ',' + Math.floor(b * 0.35 + 32) + ',0.20)';
+            ctx.beginPath();
+            ctx.arc(cx + R * 0.12, cy + R * 0.16, R * 0.88, 0, PI * 2);
+            ctx.fill();
+
+            // Bright core -> saturated jewel body -> luminous pastel bounce edge
+            const grad = ctx.createRadialGradient(cx - R * 0.24, cy - R * 0.26, R * 0.08, cx, cy, R);
+            grad.addColorStop(0.0, 'rgba(255,255,255,0.96)');
+            grad.addColorStop(0.28, pastel);
+            grad.addColorStop(0.68, pure);
+            grad.addColorStop(0.92, edgeGlow);
+            grad.addColorStop(1.0, 'rgba(255,255,255,0.88)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, PI * 2);
+            ctx.fill();
+        } else {
+            // Soft cast shadow beneath marble on dark surfaces
+            ctx.fillStyle = 'rgba(0,0,0,0.34)';
+            ctx.beginPath();
+            ctx.arc(cx + R * 0.08, cy + R * 0.12, R * 0.96, 0, PI * 2);
+            ctx.fill();
+
+            // Deep 3D translucent glass sphere gradient
+            const grad = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.30, R * 0.06, cx, cy, R);
+            grad.addColorStop(0.0, hi);
+            grad.addColorStop(0.38, mid);
+            grad.addColorStop(0.88, lo);
+            grad.addColorStop(1.0, rim);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, PI * 2);
+            ctx.fill();
+        }
 
         // Subtle warm internal caustic glow near bottom-right
         const caustic = ctx.createRadialGradient(cx + R * 0.22, cy + R * 0.34, R * 0.02, cx + R * 0.20, cy + R * 0.32, R * 0.50);
@@ -107,14 +133,13 @@ function paintGlassMarble(tile, hex, kind, isLight) {
         ctx.fill();
         ctx.restore();
 
-        // In Metal Light: clean hue-tinted edge (NO black ring); in dark themes: crisp dark ring
-        ctx.strokeStyle = isLight ? rim : 'rgba(0,0,0,0.38)';
-        ctx.globalAlpha = isLight ? 0.35 : 1;
-        ctx.lineWidth = R * (isLight ? 0.032 : 0.055);
+        // In Metal Light: crisp bright Fresnel glass rim (zero black); in dark themes: crisp dark ring
+        ctx.strokeStyle = isLight ? 'rgba(255,255,255,0.72)' : 'rgba(0,0,0,0.38)';
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = R * (isLight ? 0.04 : 0.055);
         ctx.beginPath();
         ctx.arc(cx, cy, R - R * 0.02, 0, PI * 2);
         ctx.stroke();
-        ctx.globalAlpha = 1;
     }, 'glass marble bubble');
 }
 
