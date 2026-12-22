@@ -19,21 +19,27 @@ const COLOR_R = RodaTheme.live('danger');   // right team`);
         canvasClearColor = RodaTheme.color('bg');
         drawRect(vec2(0, 0), vec2(200), canvasClearColor);
 
-        // court, tinted briefly toward the scoring team
+        // court, tinted briefly toward the scoring team, with subtle overhead sheen
         let fieldCol = RodaTheme.color('sunken');
         if (bgFlash > 0)
                 fieldCol = fieldCol.lerp(bgFlashColor, bgFlash * .3);
         if (dangerLevel > 0)
                 fieldCol = fieldCol.lerp(dangerColor, dangerLevel * .12);
-        RodaTheme.frame(vec2(0, 0), fieldSize.add(vec2(0, .6)), fieldCol, [1.1, .7, .3]);
+        RodaTheme.frame(vec2(0, 0), fieldSize.add(vec2(0, .6)), fieldCol, [1.2, .72, .32]);
+        drawCircle(vec2(0, 0), fieldSize.y * .92,
+                theme.isLight ? rgb(1, 1, 1, .16) : rgb(1, 1, 1, .04));
 
-        // centre line: a double rule of small lozenges
+        // centre line: inlaid double rule with Art Deco diamond medallion
         const dashCount = 18;
         for (let i=0; i<dashCount; i++)
         {
                 const t = (i/(dashCount-1))*2 - 1;
-                drawRect(vec2(0, t * (halfField.y - 1)), vec2(.42), RodaTheme.color('line'), PI/4);
+                if (abs(t) < .16) continue;
+                drawRect(vec2(0, t * (halfField.y - 1)), vec2(.42), RodaTheme.color('lineBright', .75), PI/4);
         }
+        drawRect(vec2(0, 0), vec2(2.6), RodaTheme.color('lineBright', .55), PI/4);
+        drawRect(vec2(0, 0), vec2(2.0), fieldCol, PI/4);
+        drawRect(vec2(0, 0), vec2(.9), RodaTheme.color('accent', .7), PI/4);
 
 `);
     out = between(out, `        // paddles — flash`, `        // ball — glow halo`, `        // paddles — team colour, brighter on a hit, squashed by the impact
