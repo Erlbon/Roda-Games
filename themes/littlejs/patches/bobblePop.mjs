@@ -128,9 +128,9 @@ function bakeBobbleSprites() {
             cropScale: 0.72, seed: 307, horizontal: false, bevel: false, sheen: 0.24,
         }));
         RodaMaterials.strokeDecoRule(ctx, padX * 0.3, 6, S - padX * 0.6, S - 12, wood.trim, 2.2, 5, 1.0);
-        // Recessed brushed metal / slate backplate
+        // Recessed brushed metal / slate backplate (cool gunmetal in Metal Light so pearl marbles pop)
         RodaMaterials.paintBrushedMetal(ctx, padX, 12, S - padX * 2, S - 24, {
-            base: light ? '#D1D6DF' : '#161E2B', seed: 73, strength: 8, sheen: 0.14,
+            base: light ? '#4E5D70' : '#161E2B', seed: 73, strength: 8, sheen: 0.14,
         });
     }, 'bobble pop walnut shaft');
     bpDotTile = drawToTexture(1, ctx => {
@@ -201,16 +201,16 @@ function ensureBobbleSprites() {
         `drawTile(fx.pos, vec2(BUBBLE_DIAM * scale), bpRingTile, RodaTheme.color('text', alpha));`);
     out = swap(out, `drawRect(vec2(0, TOP_Y + 5 - .5), vec2(60, 10), hsl(.6, .18, .14));`,
         `drawRect(vec2(0, TOP_Y + 5 - .5), vec2(60, 10), RodaTheme.color('bg'));`);
-    out = swap(out, `const aimColor = hsl(0, 0, 1);`, `const aimColor = RodaTheme.color('text');`);
+    out = swap(out, `const aimColor = hsl(0, 0, 1);`, `const aimColor = RodaTheme.hex('#FFFFFF');`);
 
     out = swap(out, `drawText('NEXT', nextPos.add(vec2(-1.1, 0)), .5, hsl(0,0,1), .08, hsl(0,0,0));`,
-        `drawText('NEXT', nextPos.add(vec2(-1.1, 0)), .5, RodaTheme.color('muted'));`);
+        `drawText('NEXT', nextPos.add(vec2(-1.1, 0)), .5, RodaTheme.hex('#E6ECF4'));`);
     out = swap(out, `        .5,
         hsl(0,0,1),
         .08,
         hsl(0,0,0),
         'right'`, `        .5,
-        RodaTheme.color('text'),
+        RodaTheme.hex('#FFFFFF'),
         0,
         undefined,
         'right'`);
