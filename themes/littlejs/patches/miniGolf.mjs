@@ -24,7 +24,7 @@ const RODA_GOLF = {
     phosphor: { grass: ['#09201A', '#0D2A21'], plank: ['#182744', '#8AF3FF', '#050810', '#2CE6FF'], pillar: ['#2A4470', '#182744', '#0C1221'], rim: '#2CE6FF' },
 };
 
-let golfRailTile = null, golfFeltTile = null, golfDotTile = null;
+let golfRailTile = null, golfFeltTile = null, golfDotTile = null, golfPillarTile = null;
 function bakeGolfSprites() {
     initDrawToTexture(4);
     const th = RodaTheme.get();
@@ -48,6 +48,72 @@ function bakeGolfSprites() {
         ctx.arc(DRAW_SIZE / 2, DRAW_SIZE / 2, DRAW_SIZE * 0.46, 0, PI * 2);
         ctx.fill();
     }, 'solid dot');
+    // Carved stone pillar cap (travertine limestone / cool granite / dark basalt)
+    golfPillarTile = drawToTexture(3, ctx => {
+        const S = DRAW_SIZE, cx = S / 2, cy = S / 2, R = S * 0.46;
+        const pal = th === 'deco'
+            ? { base: [198, 186, 162], rim: '#6F624D', hi: 'rgba(255,248,232,0.45)', lo: 'rgba(42,32,20,0.42)', ring: '#E8A33D' }
+            : th === 'tactile'
+            ? { base: [176, 180, 186], rim: '#4E545E', hi: 'rgba(255,255,255,0.48)', lo: 'rgba(29,35,48,0.38)', ring: '#3C5F86' }
+            : { base: [62, 76, 98],    rim: '#1E2D44', hi: 'rgba(138,243,255,0.28)', lo: 'rgba(0,0,0,0.58)', ring: '#2CE6FF' };
+
+        // Speckled stone mineral texture on an offscreen canvas so drawImage respects atlas transforms
+        const off = document.createElement('canvas');
+        off.width = S; off.height = S;
+        const octx = off.getContext('2d');
+        const img = octx.createImageData(S, S);
+        const d = img.data;
+        for (let py = 0; py < S; py++) {
+            for (let px = 0; px < S; px++) {
+                const n1 = (RodaMaterials.fbm(px * 0.035, py * 0.035, 311, 3) - 0.5) * 34;
+                const speck = (RodaMaterials.hash2(px, py, 97) - 0.5) * 26;
+                const v = n1 + speck;
+                const i = (py * S + px) * 4;
+                d[i] = Math.max(0, Math.min(255, pal.base[0] + v));
+                d[i+1] = Math.max(0, Math.min(255, pal.base[1] + v));
+                d[i+2] = Math.max(0, Math.min(255, pal.base[2] + v));
+                d[i+3] = 255;
+            }
+        }
+        octx.putImageData(img, 0, 0);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, PI * 2);
+        ctx.clip();
+        ctx.drawImage(off, 0, 0, S, S);
+
+        // Flat top-lit cylindrical stone bevel (subtle carved cap, not a glossy sphere)
+        const bevel = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.28, R * 0.15, cx, cy, R * 1.05);
+        bevel.addColorStop(0.0, pal.hi);
+        bevel.addColorStop(0.55, 'rgba(0,0,0,0)');
+        bevel.addColorStop(1.0, pal.lo);
+        ctx.fillStyle = bevel;
+        ctx.fillRect(0, 0, S, S);
+
+        // Recessed concentric fluted stone chisel rings
+        ctx.strokeStyle = pal.lo;
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.arc(cx, cy, R * 0.78, 0, PI * 2); ctx.stroke();
+        ctx.strokeStyle = pal.hi;
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(cx - 2, cy - 2, R * 0.74, PI * 0.9, PI * 1.9); ctx.stroke();
+
+        // Thin carved Art Deco brass/steel ring inlay
+        ctx.strokeStyle = pal.ring;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(cx, cy, R * 0.56, 0, PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.restore();
+
+        // Crisp outer chiseled rim
+        ctx.strokeStyle = pal.rim;
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R - 4, 0, PI * 2);
+        ctx.stroke();
+    }, 'carved stone pillar');
 }
 function ensureGolfSprites() {
     if (!golfRailTile) {
@@ -118,30 +184,10 @@ function drawCourseGrass()
 
 function drawStonePillar(pos, diameter)
 {
+    ensureGolfSprites();
     // ground shadow
-    drawTile(pos.add(vec2(.18, -.22)), vec2(diameter * 1.02), golfDotTile, rgb(0,0,0,.32));
-
-    // radial-gradient body (highlight upper-left, dark lower-right) with a double rim
-    const { pillar, rim } = RODA_GOLF[RodaTheme.get()];
-    drawCanvas2D(pos, vec2(diameter), 0, false, (ctx) =>
-    {
-        const g = ctx.createRadialGradient(-.18, .18, .05, 0, 0, .55);
-        g.addColorStop(0,   pillar[0]);
-        g.addColorStop(.55, pillar[1]);
-        g.addColorStop(1,   pillar[2]);
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(0, 0, .5, 0, 6.2832);
-        ctx.fill();
-        ctx.strokeStyle = rim;
-        ctx.lineWidth = .08 / diameter;
-        for (const radius of [.5 - .04/diameter, .5 - .24/diameter])
-        {
-            ctx.beginPath();
-            ctx.arc(0, 0, radius, 0, 6.2832);
-            ctx.stroke();
-        }
-    });
+    drawTile(pos.add(vec2(.16, -.20)), vec2(diameter * 1.06), golfDotTile, rgb(0,0,0,.36));
+    drawTile(pos, vec2(diameter * 1.08), golfPillarTile);
 }
 
 `);
