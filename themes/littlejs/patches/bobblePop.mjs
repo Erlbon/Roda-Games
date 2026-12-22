@@ -8,7 +8,114 @@ export default function (html, { swap, between }) {
 };
 const COLORS = RodaTheme.table(RODA_BUBBLES);
 
-let bpShaftTile = null, bpDotTile = null, bpRingTile = null;
+let bpShaftTile = null, bpDotTile = null, bpRingTile = null, bpBubbleTiles = [];
+function paintGlassMarble(tile, hex, kind) {
+    return drawToTexture(tile, ctx => {
+        const S = DRAW_SIZE, cx = S / 2, cy = S / 2, R = S * 0.45;
+        // Parse hex to tint radial gradient smoothly
+        const h = hex.replace('#', '');
+        const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+        const hi = 'rgb(' + Math.min(255, r + 95) + ',' + Math.min(255, g + 95) + ',' + Math.min(255, b + 95) + ')';
+        const lo = 'rgb(' + Math.floor(r * 0.42) + ',' + Math.floor(g * 0.42) + ',' + Math.floor(b * 0.42) + ')';
+        const rim = 'rgb(' + Math.floor(r * 0.28) + ',' + Math.floor(g * 0.28) + ',' + Math.floor(b * 0.28) + ')';
+
+        // Soft cast shadow beneath marble
+        ctx.fillStyle = 'rgba(0,0,0,0.34)';
+        ctx.beginPath();
+        ctx.arc(cx + R * 0.08, cy + R * 0.12, R * 0.96, 0, PI * 2);
+        ctx.fill();
+
+        // Deep 3D translucent glass sphere gradient
+        const grad = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.30, R * 0.06, cx, cy, R);
+        grad.addColorStop(0.0, hi);
+        grad.addColorStop(0.38, hex);
+        grad.addColorStop(0.84, lo);
+        grad.addColorStop(1.0, rim);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, PI * 2);
+        ctx.fill();
+
+        // Subtle warm internal caustic glow near bottom-right
+        const caustic = ctx.createRadialGradient(cx + R * 0.22, cy + R * 0.34, R * 0.02, cx + R * 0.20, cy + R * 0.32, R * 0.50);
+        caustic.addColorStop(0.0, 'rgba(255,255,255,0.52)');
+        caustic.addColorStop(0.55, 'rgba(255,255,255,0.14)');
+        caustic.addColorStop(1.0, 'rgba(255,255,255,0)');
+        ctx.fillStyle = caustic;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 0.92, 0, PI * 2);
+        ctx.fill();
+
+        // Distinct etched Art Deco glass pattern per marble hue (visual variety + colorblind aid)
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        ctx.save();
+        ctx.strokeStyle = lum > 175 ? 'rgba(29,35,48,0.42)' : 'rgba(255,255,255,0.48)';
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.lineWidth = R * 0.075;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        const er = R * 0.36;
+        if (kind === 0) {
+            // 4-point faceted star (ruby)
+            ctx.beginPath();
+            for (let i = 0; i < 8; i++) {
+                const a = i * PI / 4, rad = i % 2 ? er * 0.38 : er * 1.1;
+                if (i === 0) ctx.moveTo(cx + cos(a) * rad, cy + sin(a) * rad);
+                else ctx.lineTo(cx + cos(a) * rad, cy + sin(a) * rad);
+            }
+            ctx.closePath(); ctx.fill();
+        } else if (kind === 1) {
+            // Nested Art Deco diamond (amber)
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - er); ctx.lineTo(cx + er, cy); ctx.lineTo(cx, cy + er); ctx.lineTo(cx - er, cy);
+            ctx.closePath(); ctx.stroke();
+        } else if (kind === 2) {
+            // Stepped chevron / leaf (emerald)
+            ctx.beginPath();
+            ctx.moveTo(cx - er, cy + er * 0.45); ctx.lineTo(cx, cy - er * 0.65); ctx.lineTo(cx + er, cy + er * 0.45);
+            ctx.stroke();
+        } else if (kind === 3) {
+            // Double wave / crescent bar (sapphire)
+            ctx.beginPath();
+            ctx.arc(cx, cy, er * 0.85, PI * 0.15, PI * 0.85); ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(cx, cy, er * 0.85, PI * 1.15, PI * 1.85); ctx.stroke();
+        } else if (kind === 4) {
+            // Inner concentric ring (amethyst)
+            ctx.beginPath(); ctx.arc(cx, cy, er * 0.72, 0, PI * 2); ctx.stroke();
+        } else {
+            // Etched hexagon (pearl/silver)
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const a = i * PI / 3 - PI / 6;
+                if (i === 0) ctx.moveTo(cx + cos(a) * er * 0.9, cy + sin(a) * er * 0.9);
+                else ctx.lineTo(cx + cos(a) * er * 0.9, cy + sin(a) * er * 0.9);
+            }
+            ctx.closePath(); ctx.stroke();
+        }
+        ctx.restore();
+
+        // Crisp curved window reflection (top-left)
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.beginPath();
+        ctx.ellipse(cx - R * 0.30, cy - R * 0.32, R * 0.26, R * 0.14, -0.72, 0, PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.50)';
+        ctx.beginPath();
+        ctx.arc(cx - R * 0.14, cy - R * 0.44, R * 0.06, 0, PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Crisp dark outer rim
+        ctx.strokeStyle = 'rgba(0,0,0,0.38)';
+        ctx.lineWidth = R * 0.055;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R - R * 0.025, 0, PI * 2);
+        ctx.stroke();
+    }, 'glass marble bubble');
+}
+
 function bakeBobbleSprites() {
     initDrawToTexture(4);
     const th = RodaTheme.get();
@@ -39,6 +146,7 @@ function bakeBobbleSprites() {
         ctx.arc(DRAW_SIZE / 2, DRAW_SIZE / 2, DRAW_SIZE * 0.40, 0, PI * 2);
         ctx.stroke();
     }, 'ring');
+    bpBubbleTiles = (RODA_BUBBLES[th] || RODA_BUBBLES.tactile).map((hex, i) => paintGlassMarble(4 + i, hex, i));
 }
 function ensureBobbleSprites() {
     if (!bpShaftTile) {
@@ -73,12 +181,14 @@ function ensureBobbleSprites() {
         `drawTile(pos, vec2(.11), bpDotTile, RodaTheme.color('accent', .75*fade));`);
     out = swap(out, `    drawTile(pos, vec2(rim), icons.circle, OUTLINE);         // dark rim
     drawTile(pos, vec2(rim * .95), icons.circle, color);     // colored body`,
-        `    // Cast shadow + glossy 3D glass marble sphere
-    drawTile(pos.add(vec2(.06, -.09)), vec2(rim * .96), bpDotTile, rgb(0, 0, 0, .30));
-    drawTile(pos, vec2(rim), bpDotTile, RodaTheme.shade(color, .55).withAlpha(1));
-    drawTile(pos, vec2(rim * .90), bpDotTile, color);
-    // Warm lower internal glass caustic bounce
-    drawTile(pos.add(vec2(rim * .10, -rim * .18)), vec2(rim * .48), bpDotTile, RodaTheme.shade(color, 1.32).withAlpha(.55));`);
+        `    const ci = COLORS.findIndex(c => c && abs(c.r - color.r) < .03 && abs(c.g - color.g) < .03 && abs(c.b - color.b) < .03);
+    if (ci >= 0 && bpBubbleTiles[ci]) {
+        drawTile(pos, vec2(rim * 1.12), bpBubbleTiles[ci]);
+    } else {
+        drawTile(pos.add(vec2(.06, -.09)), vec2(rim * .96), bpDotTile, rgb(0, 0, 0, .30));
+        drawTile(pos, vec2(rim), bpDotTile, RodaTheme.shade(color, .55).withAlpha(1));
+        drawTile(pos, vec2(rim * .90), bpDotTile, color);
+    }`);
 
     out = swap(out, `const flashPulse = .5 + .5 * sin(time * 14);`,
         `const flashPulse = RodaTheme.reducedMotion() ? .5 : .5 + .5 * sin(time * 14);

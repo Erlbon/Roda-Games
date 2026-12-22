@@ -8,7 +8,78 @@ export default function (html, { swap, between }) {
 };
 const COLOR_LIST = RodaTheme.table(RODA_PILLS);
 
-let dpBottleTile = null, dpDotTile = null;
+let dpBottleTile = null, dpDotTile = null, dpVirusTiles = [];
+function paintVirusSprite(tile, hex) {
+    return drawToTexture(tile, ctx => {
+        const S = DRAW_SIZE, cx = S / 2, cy = S / 2, R = S * 0.34;
+        const h = hex.replace('#', '');
+        const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+        const hi = 'rgb(' + Math.min(255, r + 90) + ',' + Math.min(255, g + 90) + ',' + Math.min(255, b + 90) + ')';
+        const lo = 'rgb(' + Math.floor(r * 0.48) + ',' + Math.floor(g * 0.48) + ',' + Math.floor(b * 0.48) + ')';
+
+        // Soft cast shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath();
+        ctx.arc(cx + 12, cy + 18, R * 1.05, 0, PI * 2);
+        ctx.fill();
+
+        // 8 organic virus antennae / nubs with bulbous tips
+        for (let i = 0; i < 8; i++) {
+            const a = i * PI / 4 + 0.39;
+            const nx = cx + cos(a) * R * 1.24, ny = cy + sin(a) * R * 1.24;
+            ctx.strokeStyle = lo;
+            ctx.lineWidth = 24;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(nx, ny); ctx.stroke();
+            ctx.fillStyle = hex;
+            ctx.beginPath(); ctx.arc(nx, ny, 24, 0, PI * 2); ctx.fill();
+            ctx.strokeStyle = lo; ctx.lineWidth = 8; ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.beginPath(); ctx.arc(nx - 6, ny - 6, 8, 0, PI * 2); ctx.fill();
+        }
+
+        // Glossy 3D spherical body
+        const bg = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.08, cx, cy, R);
+        bg.addColorStop(0.0, hi);
+        bg.addColorStop(0.45, hex);
+        bg.addColorStop(1.0, lo);
+        ctx.fillStyle = bg;
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, PI * 2); ctx.fill();
+        ctx.strokeStyle = lo; ctx.lineWidth = 14; ctx.stroke();
+
+        // Top-left specular highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(cx - R * 0.32, cy - R * 0.36, R * 0.28, R * 0.14, -0.65, 0, PI * 2);
+        ctx.fill();
+
+        // Expressive slightly mischievous brow + eyes
+        for (const sx of [-1, 1]) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath(); ctx.ellipse(cx + sx * R * 0.34, cy - R * 0.04, R * 0.22, R * 0.26, 0, 0, PI * 2); ctx.fill();
+            ctx.strokeStyle = '#141922'; ctx.lineWidth = 7; ctx.stroke();
+            ctx.fillStyle = '#141922';
+            ctx.beginPath(); ctx.arc(cx + sx * R * 0.30, cy, R * 0.10, 0, PI * 2); ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath(); ctx.arc(cx + sx * R * 0.26, cy - R * 0.04, R * 0.04, 0, PI * 2); ctx.fill();
+            // Angled mischievous eyebrow
+            ctx.strokeStyle = '#141922'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx + sx * R * 0.14, cy - R * 0.26);
+            ctx.lineTo(cx + sx * R * 0.56, cy - R * 0.38);
+            ctx.stroke();
+        }
+        // Toothsome grin
+        ctx.fillStyle = '#141922';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + R * 0.38, R * 0.34, R * 0.14, 0, 0, PI);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(cx - R * 0.18, cy + R * 0.38, R * 0.12, R * 0.07);
+        ctx.fillRect(cx + R * 0.06, cy + R * 0.38, R * 0.12, R * 0.07);
+    }, 'dr pill virus');
+}
+
 function bakePillSprites() {
     initDrawToTexture(4);
     const th = RodaTheme.get();
@@ -18,12 +89,10 @@ function bakePillSprites() {
         const S = DRAW_SIZE;
         const padX = Math.round(S * 0.05);
         const padY = Math.round(S * 0.035);
-        // Real East-Delta dark walnut plinth / frame
         RodaMaterials.paintWoodVeneer(ctx, 0, 0, S, S, Object.assign({}, wood.frame, {
             cropScale: 0.72, seed: 317, horizontal: false, bevel: false, sheen: 0.24,
         }));
         RodaMaterials.strokeDecoRule(ctx, padX * 0.35, padY * 0.4, S - padX * 0.7, S - padY * 0.8, wood.trim, 2.2, 5, 1.0);
-        // Frosted apothecary glass interior
         const g = ctx.createLinearGradient(padX, padY, S - padX, S - padY);
         if (light) {
             g.addColorStop(0.0, '#F5F8FB');
@@ -36,9 +105,10 @@ function bakePillSprites() {
         }
         ctx.fillStyle = g;
         ctx.fillRect(padX, padY, S - padX * 2, S - padY * 2);
-        // Vertical glass sheen stripe
-        ctx.fillStyle = light ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.06)';
-        ctx.fillRect(padX + 18, padY, 26, S - padY * 2);
+        // Subtle apothecary glass reflection streaks
+        ctx.fillStyle = light ? 'rgba(255,255,255,0.52)' : 'rgba(255,255,255,0.07)';
+        ctx.fillRect(padX + 18, padY, 24, S - padY * 2);
+        ctx.fillRect(padX + 54, padY, 8, S - padY * 2);
     }, 'dr pill walnut and glass bottle');
     dpDotTile = drawToTexture(1, ctx => {
         ctx.fillStyle = '#fff';
@@ -46,6 +116,7 @@ function bakePillSprites() {
         ctx.arc(DRAW_SIZE / 2, DRAW_SIZE / 2, DRAW_SIZE * 0.46, 0, PI * 2);
         ctx.fill();
     }, 'solid dot');
+    dpVirusTiles = (RODA_PILLS[th] || RODA_PILLS.tactile).map((hex, i) => paintVirusSprite(4 + i, hex));
 }
 function ensurePillSprites() {
     if (!dpBottleTile) {
@@ -129,18 +200,13 @@ function ensurePillSprites() {
     {
         const bob = RodaTheme.reducedMotion() ? 0 : sin(time*3 + worldPos.x*0.7 + worldPos.y*0.5) * 0.04;
         const wp = worldPos.add(vec2(0, bob));
-        const eye = RodaTheme.color('#FFFFFF'), ink = RodaTheme.color('#12171F');
-        drawTile(wp.add(vec2(.04, -.07)), vec2(1.0), dpDotTile, rgb(0, 0, 0, .28));
+        const vt = dpVirusTiles[cell.c|0];
+        if (vt && !opts.flash) {
+            drawTile(wp, vec2(1.18), vt);
+            return;
+        }
         drawTile(wp, vec2(1.02), dpDotTile, rimColor);
         drawTile(wp, vec2(0.84), dpDotTile, fillColor);
-        // Glossy specular spot
-        drawTile(wp.add(vec2(-0.22, 0.24)), vec2(0.24), dpDotTile, rgb(1, 1, 1, 0.42));
-        drawTile(wp.add(vec2(-0.18, 0.06)), vec2(0.22), dpDotTile, eye);
-        drawTile(wp.add(vec2( 0.18, 0.06)), vec2(0.22), dpDotTile, eye);
-        const pupilShift = RodaTheme.reducedMotion() ? vec2() : vec2(sin(time*1.7)*.04, cos(time*1.3)*.03);
-        drawTile(wp.add(vec2(-0.18, 0.06)).add(pupilShift), vec2(0.11), dpDotTile, ink);
-        drawTile(wp.add(vec2( 0.18, 0.06)).add(pupilShift), vec2(0.11), dpDotTile, ink);
-        drawRect(wp.add(vec2(0,-.22)), vec2(.35,.08), ink);
         return;
     }
 
