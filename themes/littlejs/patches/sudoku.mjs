@@ -1,20 +1,58 @@
-// Sudoku: Deco-framed board, raised silver/slate number pad, Jost. Givens stay bold on a darker cell.
+// Sudoku: East-Delta dark walnut & Deco double-rule frame, linen-textured porcelain/slate grid,
+// crisp brass/steel 3x3 dividers, glossy bevelled number-pad keys, Jost typography.
 export default function (html, { swap, between }) {
     let out = swap(html, `        titleFx: {fill:'outline', color:'#8af'},
 `, '');
+    out = swap(out, `<script src="../templates/engineLoader.js`, `<script src="../templates/textureGenerator.js"></script>\n<script src="../templates/engineLoader.js`);
     out = swap(out, `        submitBest: false, // per-difficulty best handled above`, `        submitBest: false, // per-difficulty best handled above
         titleFx: null,`);
 
     return between(out, `function gameRender()`, `///////////////////////////////////////////////////////////////////////////////
-engineInit(`, `function gameRender()
+engineInit(`, `let sdkBoardTile = null;
+function bakeSudokuSprites() {
+    initDrawToTexture(4);
+    const th = RodaTheme.get();
+    const light = RodaTheme.palette().isLight;
+    const wood = RodaMaterials.WOOD_PRESETS[th] || RodaMaterials.WOOD_PRESETS.tactile;
+
+    sdkBoardTile = drawToTexture(0, ctx => {
+        const S = DRAW_SIZE;
+        const pad = Math.round(S * 0.05);
+        const inner = S - pad * 2;
+        RodaMaterials.paintWoodVeneer(ctx, 0, 0, S, S, Object.assign({}, wood.frame, {
+            cropScale: 0.72, seed: 223, bevel: false, sheen: 0.24,
+        }));
+        RodaMaterials.strokeDecoRule(ctx, pad * 0.34, pad * 0.34, S - pad * 0.68, S - pad * 0.68, wood.trim, 2.2, 5, 1.0);
+        ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.fillRect(pad - 3, pad - 3, inner + 6, inner + 6);
+
+        // Linen-textured porcelain / slate sheet inside the walnut tray
+        ctx.fillStyle = light ? '#F8F8FA' : '#141A26';
+        ctx.fillRect(pad, pad, inner, inner);
+        RodaMaterials.paintLinenOverlay(ctx, pad, pad, inner, inner, light ? 0.032 : 0.05);
+    }, 'sudoku walnut and linen board');
+}
+
+function ensureSudokuSprites() {
+    if (!sdkBoardTile) {
+        bakeSudokuSprites();
+        RodaTheme.onChange(bakeSudokuSprites);
+        RodaMaterials.loadWoodPhotos(bakeSudokuSprites);
+    }
+}
+
+function gameRender()
 {
+    ensureSudokuSprites();
     const light = RodaTheme.palette().isLight;
     const rm = RodaTheme.reducedMotion();
     canvasClearColor = RodaTheme.color('bg');
     drawRect(cameraPos, getCameraSize(), canvasClearColor);
 
     const gridC = vec2(0, GRID_Y);
-    RodaTheme.frame(gridC, vec2(9 * CS));
+    const fullSpan = (9 * CS) / (1 - 0.10);
+    drawRect(gridC.add(vec2(0.08, -0.14)), vec2(fullSpan + 0.16), rgb(0, 0, 0, 0.34));
+    drawTile(gridC, vec2(fullSpan), sdkBoardTile);
 
     const selVal = selected >= 0 ? val[selected] : 0;
 
@@ -22,30 +60,30 @@ engineInit(`, `function gameRender()
     for (let i = 0; i < 81; i++)
     {
         const pos = cellCenter(i);
-        const bg = fixed[i] ? RodaTheme.color(light ? 'raisedBot' : 'raisedTop')
-            : RodaTheme.color(light ? 'panel' : 'sunken');
-        drawRect(pos, vec2(0.97), bg);
+        if (fixed[i])
+            drawRect(pos, vec2(0.96), RodaTheme.color(light ? 'raisedBot' : 'raisedTop', light ? 0.45 : 0.55));
 
         if (showHighlights && selVal && val[i] === selVal)
-            drawRect(pos, vec2(0.97), RodaTheme.color('good', 0.36));  // same-number
+            drawRect(pos, vec2(0.96), RodaTheme.color('good', 0.32));
 
         if (showHighlights && selected >= 0 && arePeers(i, selected))
-            drawRect(pos, vec2(0.97), RodaTheme.color('accent', 0.14)); // peer tint
+            drawRect(pos, vec2(0.96), RodaTheme.color('accent', 0.13));
     }
 
     // selection (pulsing)
     if (selected >= 0)
     {
-        const pulse = rm ? 0.45 : 0.42 + 0.12 * sin(nowTime() * 6);
-        drawRect(cellCenter(selected), vec2(0.97), RodaTheme.color('accent', pulse));
+        const pulse = rm ? 0.42 : 0.38 + 0.12 * sin(nowTime() * 6);
+        drawRect(cellCenter(selected), vec2(0.96), RodaTheme.color('accent', pulse));
     }
 
-    // grid lines (thick every 3)
+    // grid lines (thick metallic/walnut every 3)
     for (let k = 0; k <= 9; k++)
     {
-        const th = (k % 3 === 0) ? 0.09 : 0.03;
-        const col = (k % 3 === 0) ? RodaTheme.color(light ? 'muted' : 'lineBright')
-            : RodaTheme.color(light ? 'lineBright' : 'line');
+        const th = (k % 3 === 0) ? 0.085 : 0.028;
+        const col = (k % 3 === 0)
+            ? RodaTheme.color(light ? 'text' : 'accent', light ? 0.72 : 0.78)
+            : RodaTheme.color(light ? 'lineBright' : 'line', 0.7);
         const o = -4.5 + k;
         drawLine(vec2(o, GRID_Y - 4.5), vec2(o, GRID_Y + 4.5), th, col);
         drawLine(vec2(-4.5, GRID_Y + o), vec2(4.5, GRID_Y + o), th, col);
@@ -106,7 +144,6 @@ function gameRenderPost()
     const t = (solved ? endTime : nowTime()) - startTime;
     const line = difficulty.toUpperCase() + '    ' + fmtTime(t) +
         (mistakes ? '    X ' + mistakes : '');
-    // the status lines lie over the board, so they get a solid rim
     const over = (text, y, size, col) => drawTextScreen(text, vec2(mainCanvasSize.x / 2, y), size, col,
         7, RodaTheme.color('panel'), 'center', RodaTheme.font, '600');
     over(line, 46, 32, RodaTheme.color('text'));

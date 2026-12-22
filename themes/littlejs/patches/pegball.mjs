@@ -36,13 +36,41 @@ const rodaPeg = (kind, alpha) => RodaTheme.color(RODA_PEGS[RodaTheme.get()][kind
             emitParticles(p.pos, hue, particleCount);`, `addScorePop(p.pos, '+' + val, kind, popBig);
             emitParticles(p.pos, kind, particleCount);`);
 
-    return between(out, `function gameRender()`, `engineInit(gameInit`, `function gameRender()
+    return between(out, `function gameRender()`, `engineInit(gameInit`, `let pbBoardTile = null;
+function bakePegBoard() {
+    initDrawToTexture(4);
+    const th = RodaTheme.get();
+    const wood = RodaMaterials.WOOD_PRESETS[th] || RodaMaterials.WOOD_PRESETS.tactile;
+    pbBoardTile = drawToTexture(0, ctx => {
+        const S = DRAW_SIZE;
+        RodaMaterials.paintWoodVeneer(ctx, 0, 0, S, S, Object.assign({}, wood.frame, {
+            cropScale: 0.72, seed: 251, bevel: false, sheen: 0.24,
+        }));
+        RodaMaterials.strokeDecoRule(ctx, 10, 10, S - 20, S - 20, wood.trim, 2.2, 5, 1.0);
+        const g = ctx.createRadialGradient(S * 0.5, S * 0.28, S * 0.04, S * 0.5, S * 0.5, S * 0.72);
+        g.addColorStop(0, 'rgba(255,248,225,0.12)');
+        g.addColorStop(1, 'rgba(0,0,0,0.42)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, S, S);
+    }, 'pegball walnut board');
+}
+function ensurePegBoard() {
+    if (!pbBoardTile) {
+        bakePegBoard();
+        RodaTheme.onChange(bakePegBoard);
+        RodaMaterials.loadWoodPhotos(bakePegBoard);
+    }
+}
+
+function gameRender()
 {
+    ensurePegBoard();
     const light = RodaTheme.palette().isLight;
     const still = RodaTheme.reducedMotion();
     canvasClearColor = RodaTheme.color('bg');
 
-    RodaTheme.frame(vec2(0, 0), vec2(BOARD_W, BOARD_H));
+    drawRect(vec2(0.10, -0.18), vec2(BOARD_W + 0.9, BOARD_H + 0.9), rgb(0, 0, 0, 0.36));
+    drawTile(vec2(0, 0), vec2(BOARD_W + 0.7, BOARD_H + 0.7), pbBoardTile);
 
     // Twinkling stars
     stars.draw();
