@@ -49,7 +49,9 @@ node scripts/cards.mjs out/littlejs out/puzzles          # needs Chrome
 
 ### Release
 
-GitHub Actions opens every page in Chromium without the internet, and then makes both zips and `SHA256SUMS.txt`. They are in the artifact named `release`. To release them, publish that artifact under a `vX.Y.Z` tag. Roda reads the version from the tag.
+GitHub Actions opens every page in Chromium without the internet, and then makes both zips and `SHA256SUMS.txt`. They are in the artifact named `release`.
+
+To make a release, write the new version number in the first line of `RELEASE-NOTES.md`, and what is new below it. When this is merged to `main`, GitHub Actions publishes both zips under a `vX.Y.Z` tag. Roda reads the version from the tag.
 
 ## Questions and problems
 
