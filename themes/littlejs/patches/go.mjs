@@ -83,7 +83,7 @@ function bakeGoSprites() {
         ctx.fillStyle = 'rgba(0,0,0,0.48)';
         ctx.fillRect(pad - 3, pad - 3, inner + 6, inner + 6);
 
-        // Kaya-style continuous maple wood slab from real East-Delta photograph
+        // Kaya-style continuous maple wood slab from the East-Delta wood picture
         RodaMaterials.paintWoodVeneer(ctx, pad, pad, inner, inner, Object.assign({}, wood.lightSq, {
             cropScale: 0.85, seed: 53, horizontal: false, bevel: false, sheen: 0.16,
         }));
