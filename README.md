@@ -1,10 +1,14 @@
 # Roda-Games
 
-Web games for the Games room of [Roda](https://github.com/Erlbon/Roda), packaged as parts that Roda adds and removes. The games are other people's work, given new graphics here: this repository holds the Roda looks and per-game graphics patches (`themes/`) and the scripts that fetch, build, test and zip the games.
+These are the web games for the Games room of [Roda](https://github.com/Erlbon/Roda), a desktop for Windows. Other people made the games. This repository gives them new graphics that match Roda, and packs them so that Roda can add and remove them.
+
+## Get the games
+
+In Roda, open the Games room, select **Web Games**, and then **Add the games**. Roda downloads them once, and then they work without the internet.
 
 | Package | Games | Licence |
 | --- | --- | --- |
-| `Roda-Games-LittleJS.zip` | 39 games from [LittleJS Arcade](https://github.com/KilledByAPixel/LittleJSArcade) by Frank Force | MIT; its emoji font is Twemoji, CC BY 4.0 |
+| `Roda-Games-LittleJS.zip` | 38 games from [LittleJS Arcade](https://github.com/KilledByAPixel/LittleJSArcade) by Frank Force | MIT; its emoji font is Twemoji, CC BY 4.0 |
 | `Roda-Games-Puzzles.zip` | 40 puzzles: [Simon Tatham's Portable Puzzle Collection](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/) | MIT |
 
 | Net | Untangle | Map |
@@ -13,13 +17,28 @@ Web games for the Games room of [Roda](https://github.com/Erlbon/Roda), packaged
 | **Brickout** | **Chess** | **Klondike Solitaire** |
 | <img src="docs/screenshots/brickout.jpg" width="250" alt="Brickout: a paddle and ball against a wall of bricks"> | <img src="docs/screenshots/chess.jpg" width="250" alt="Chess: the opening position"> | <img src="docs/screenshots/klondike.jpg" width="250" alt="Klondike Solitaire: a fresh deal"> |
 
-Each zip has a `games.json` (name, page and kind of every game), a card picture of each game in `cards/`, an `index.html`, its licence and a `CREDITS.txt`.
+## For developers
 
-The pages need to be served over `http(s)`, for example through a WebView2 virtual host name. Opened as `file://` pages they do not work.
+### What is in a package
 
-## Build
+- `games.json`: the name, page and kind of every game
+- `cards/`: a picture of each game
+- `index.html`, the licence and `CREDITS.txt`
 
-`sources.json` pins the upstream commit of each package. The LittleJS package leaves out the games its author marks as under construction, and the pages listed in `leaveOut`: three games that copy a famous one closely. CI builds both zips and `SHA256SUMS.txt` as the `release` artifact, after opening every page in Chromium with the outside network blocked. A release is that artifact under a `vX.Y.Z` tag: Roda reads the version from the tag.
+The pages work only through `http` or `https`, for example with a WebView2 virtual host name. They don't work as `file://` pages.
+
+### What is in this repository
+
+- `themes/`: the Roda looks, and the graphics changes for each game
+- `scripts/`: get, build and pack the games
+- `sources.json`: the exact commit of each original project
+
+The LittleJS package leaves out some games:
+
+- games that their author marks as under construction;
+- the pages in `leaveOut` in `sources.json`. Three of them copy a famous game closely, and one is not finished.
+
+### Build
 
 ```
 node scripts/build-littlejs.mjs
@@ -27,6 +46,14 @@ node scripts/build-puzzles.mjs      # needs Emscripten, CMake, Perl and Halibut
 python tests/test_pages.py out/littlejs out/puzzles      # needs playwright and pillow
 node scripts/cards.mjs out/littlejs out/puzzles          # needs Chrome
 ```
+
+### Release
+
+GitHub Actions opens every page in Chromium without the internet, and then makes both zips and `SHA256SUMS.txt`. They are in the artifact named `release`. To release them, publish that artifact under a `vX.Y.Z` tag. Roda reads the version from the tag.
+
+## Questions and problems
+
+[Open an issue](https://github.com/Erlbon/Roda-Games/issues). For a problem in the game itself, name the game.
 
 ## Licence
 
