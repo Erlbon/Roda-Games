@@ -109,7 +109,7 @@ https://creativecommons.org/licenses/by/4.0/
 
 The typeface fonts/Jost-*.ttf is Jost by Owen Earl (indestructible type*), SIL Open Font License 1.1 (see fonts/Jost-OFL.txt).
 
-The photographic wood veneer textures textures/dark-walnut.jpg and textures/light-maple.jpg are reused from Erlbon/East-Delta.
+The wood pictures textures/dark-walnut.jpg and textures/light-maple.jpg come from Erlbon/East-Delta, where scripts/wood.py draws them. No photograph is used.
 
 Changed by Roda-Games: unfinished games, games that copy a famous one and entries that loaded from other sites are removed, only the release build of the engine is included, and a Roda Deco / Metal Light / Phosphor visual theme layer is applied.
 `);

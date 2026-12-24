@@ -43,7 +43,7 @@
 
   function clampByte(v) { return v < 0 ? 0 : v > 255 ? 255 : v | 0; }
 
-  // Photographic wood veneer loader (shared from Erlbon/East-Delta).
+  // Wood veneer loader (pictures shared from Erlbon/East-Delta).
   const woodPhotos = { walnut: null, maple: null };
   let woodLoadStarted = false;
   const woodCallbacks = [];
@@ -78,7 +78,7 @@
     }
   }
 
-  // Draws a unique rotated slice from a real photographic wood veneer, with optional theme glaze.
+  // Draws a unique rotated slice from a wood veneer picture, with optional theme glaze.
   function drawPhotoVeneerSlice(ctx, img, x, y, w, h, opts) {
     const iw = img.naturalWidth || img.width;
     const ih = img.naturalHeight || img.height;
@@ -129,7 +129,7 @@
     }
   }
 
-  // Real photographic wood veneer (falls back to silky procedural grain while image loads).
+  // Wood veneer picture (falls back to silky procedural grain while image loads).
   function paintWoodVeneer(ctx, x, y, w, h, opts = {}) {
     const photoKey = opts.photo;
     const img = photoKey && woodPhotos[photoKey];
@@ -325,7 +325,7 @@
     ctx.closePath();
   }
 
-  // Photographic East-Delta wood veneer presets (natural walnut & maple in Deco; stained for Metal Light / Phosphor).
+  // East-Delta wood veneer presets (pictures drawn by East-Delta's scripts/wood.py) (natural walnut & maple in Deco; stained for Metal Light / Phosphor).
   const WOOD_PRESETS = {
     tactile: {
       lightSq: { photo: 'maple', cropScale: 0.24, base: '#E4E2DC', grain: '#CFCBC1', highlight: '#F3F2EE', glaze: 'rgba(180,192,208,0.52)', tint: 'rgba(240,242,246,0.24)', sheen: 0.12 },
