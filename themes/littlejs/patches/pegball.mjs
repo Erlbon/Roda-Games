@@ -11,6 +11,8 @@ const RODA_PEGS = {
 // 'bucket' has no peg of its own and takes the accent
 const rodaPeg = (kind, alpha) => RodaTheme.color(RODA_PEGS[RodaTheme.get()][kind] || 'accent', alpha);
 `);
+    out = swap(out, `    icons = initDefaultAtlas();`, `    initDrawToTexture(8);
+    icons = initDefaultAtlas();`);
     out = swap(out, `        color: hsl(.6, .3, .75),`, `        color: RodaTheme.live('lineBright'),`);
     out = swap(out, `        twinkleBase: .3, twinkleAmp: .7,`,
         `        twinkleBase: .3, twinkleAmp: RodaTheme.reducedMotion() ? 0 : .7,`);
@@ -38,10 +40,9 @@ const rodaPeg = (kind, alpha) => RodaTheme.color(RODA_PEGS[RodaTheme.get()][kind
 
     return between(out, `function gameRender()`, `engineInit(gameInit`, `let pbBoardTile = null;
 function bakePegBoard() {
-    initDrawToTexture(4);
     const th = RodaTheme.get();
     const wood = RodaMaterials.WOOD_PRESETS[th] || RodaMaterials.WOOD_PRESETS.tactile;
-    pbBoardTile = drawToTexture(0, ctx => {
+    pbBoardTile = drawToTexture(16, ctx => {
         const S = DRAW_SIZE;
         RodaMaterials.paintWoodVeneer(ctx, 0, 0, S, S, Object.assign({}, wood.frame, {
             cropScale: 0.72, seed: 251, bevel: false, sheen: 0.24,

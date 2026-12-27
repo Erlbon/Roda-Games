@@ -11,11 +11,10 @@ const tileColors = RodaTheme.table(RODA_GEMS);
 
 let m3TrayTile = null;
 function bakeMatch3Tray() {
-    initDrawToTexture(4);
     const th = RodaTheme.get();
     const light = RodaTheme.palette().isLight;
     const wood = RodaMaterials.WOOD_PRESETS[th] || RodaMaterials.WOOD_PRESETS.tactile;
-    m3TrayTile = drawToTexture(0, ctx => {
+    m3TrayTile = drawToTexture(7, ctx => {
         const S = DRAW_SIZE;
         const pad = Math.round(S * 0.05);
         RodaMaterials.paintWoodVeneer(ctx, 0, 0, S, S, Object.assign({}, wood.frame, {

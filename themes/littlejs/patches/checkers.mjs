@@ -21,6 +21,7 @@ export default function (html, { swap, between }) {
 
 let checkersBoardSprite = null;
 let checkersPieceSprites = {};
+let checkersDotSprite = null;
 
 function paintCheckersDisc(tile, side, king, look) {
     return drawToTexture(tile, ctx => {
@@ -130,7 +131,7 @@ function paintCheckersDisc(tile, side, king, look) {
 }
 
 function bakeCheckersSprites() {
-    initDrawToTexture(4); // 4x4 = 16 tiles (supported by textureGenerator)
+    if (!atlasCtx) initDrawToTexture(4); // 4x4 = 16 tiles (supported by textureGenerator)
     const th = RodaTheme.get();
     const look = RODA_CHECKERS[th];
     const wood = RodaMaterials.WOOD_PRESETS[th] || RodaMaterials.WOOD_PRESETS.tactile;
@@ -174,6 +175,7 @@ function bakeCheckersSprites() {
         b:  paintCheckersDisc(3, look.black, false, look),
         bk: paintCheckersDisc(4, look.black, true, look),
     };
+    checkersDotSprite = drawDefaultIcon('circle', 5);
 }
 
 function drawPiece(pos, piece, scale = 1)`);
@@ -214,7 +216,7 @@ function drawPiece(pos, piece, scale = 1)`);
             drawTile(pos, vec2(PIECE_RADIUS * 2 * 0.6), icons.circle, color);`, `if (m.capture)
                 drawRect(pos, vec2(PIECE_RADIUS * .85), RodaTheme.color('danger', .9), PI / 4);
             else
-                drawTile(pos, vec2(PIECE_RADIUS * 2 * 0.48), icons.circle, RodaTheme.color('accentHi', .9));`);
+                drawTile(pos, vec2(PIECE_RADIUS * 2 * 0.48), checkersDotSprite, RodaTheme.color('accentHi', .9));`);
     out = swap(out, `const hintAlpha = 0.3 + sin(time * 4) * 0.15;`, `const hintAlpha = rm ? .35 : .3 + sin(time * 4) * .12;`);
     out = swap(out, `rgb(0.3, 1, 0.5, hintAlpha)`, `RodaTheme.color('accent', hintAlpha)`);
 

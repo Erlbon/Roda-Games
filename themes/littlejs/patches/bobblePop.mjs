@@ -8,7 +8,7 @@ export default function (html, { swap, between }) {
 };
 const COLORS = RodaTheme.table(RODA_BUBBLES);
 
-let bpShaftTile = null, bpDotTile = null, bpRingTile = null, bpBubbleTiles = [];
+let bpShaftTile = null, bpDotTile = null, bpRingTile = null, bpGlowTile = null, bpBubbleTiles = [];
 function paintGlassMarble(tile, hex, kind, isLight) {
     return drawToTexture(tile, ctx => {
         const S = DRAW_SIZE, cx = S / 2, cy = S / 2, R = S * 0.45;
@@ -144,7 +144,7 @@ function paintGlassMarble(tile, hex, kind, isLight) {
 }
 
 function bakeBobbleSprites() {
-    initDrawToTexture(4);
+    if (!atlasCtx) initDrawToTexture(4);
     const th = RodaTheme.get();
     const light = RodaTheme.palette().isLight;
     const wood = RodaMaterials.WOOD_PRESETS[th] || RodaMaterials.WOOD_PRESETS.tactile;
@@ -173,6 +173,7 @@ function bakeBobbleSprites() {
         ctx.arc(DRAW_SIZE / 2, DRAW_SIZE / 2, DRAW_SIZE * 0.40, 0, PI * 2);
         ctx.stroke();
     }, 'ring');
+    bpGlowTile = drawDefaultIcon('glow', 3);
     bpBubbleTiles = (RODA_BUBBLES[th] || RODA_BUBBLES.tactile).map((hex, i) => paintGlassMarble(4 + i, hex, i, light));
 }
 function ensureBobbleSprites() {
@@ -241,5 +242,5 @@ function ensureBobbleSprites() {
         0,
         undefined,
         'right'`);
-    return out.replaceAll('icons.circle', 'bpDotTile').replaceAll('icons.ring', 'bpRingTile');
+    return out.replaceAll('icons.circle', 'bpDotTile').replaceAll('icons.ring', 'bpRingTile').replaceAll('icons.glow', 'bpGlowTile');
 }
