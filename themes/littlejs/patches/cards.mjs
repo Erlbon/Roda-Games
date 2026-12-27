@@ -242,11 +242,11 @@ function drawCardSlot(pos, foundation = false)
 }
 
 `);
-    return out + REFUSALS;
+    return out + PLAY_HELP;
 }
 
-// A refused move says why, in the same words in every card game.
-const REFUSALS = `
+// What every card game tells the player: why a move is refused, and that a game is lost.
+const PLAY_HELP = `
 const NOT_A_RUN = 'Only cards that run downwards in alternating colours move together.';
 
 function cardName(card) { return _CARD_RANK_LABELS[card.value] + _CARD_SUIT_GLYPHS[card.suit]; }
@@ -302,5 +302,62 @@ function sayWhy(text)
     for (const el of document.querySelectorAll('.ljs-toast.pos-' + position)) el.remove();
     toastCurrent[position] = null;
     showMenuToast({ position, text, duration: 4 });
+}
+
+// Judges each new position and says when the game is lost. start() returns null when it cannot judge
+// yet, or a step function giving undefined while searching, then true (lost), false or null (unknown).
+class LostWatch
+{
+    constructor({ position, start, history, newGame })
+    {
+        Object.assign(this, { position, start, history, newGame });
+        this.reset();
+    }
+    reset()
+    {
+        this.key = null;
+        this.search = null;
+        this.warned = false;
+        this.lost = new Set();
+    }
+    update()
+    {
+        const key = this.position();
+        if (key !== this.key)
+        {
+            this.key = key;
+            this.search = this.start();
+        }
+        const lost = this.search ? this.search() : undefined;
+        if (lost === undefined) return;
+        this.search = null;
+        if (lost === false) this.warned = false;
+        if (!lost) return;
+        this.lost.add(key);
+        if (this.warned) return;
+        this.warned = true;
+        this.warn();
+    }
+    // Back to the last position not known to be lost.
+    takeBack()
+    {
+        do this.history.undoMove();
+        while (this.history.undo.length > 1 && this.lost.has(this.position()));
+        this.warned = false;
+    }
+    warn()
+    {
+        const id = '__lost';
+        const button = (label, then) => ({ type: 'button', id: label, label, onClick: () =>
+        {
+            dialog.destroy();
+            if (then) then();
+        }});
+        const items = [{ type: 'text', text: 'This game can no longer be won.' }];
+        if (this.history.undo.length > 1) items.push(button('UNDO', () => this.takeBack()));
+        items.push(button('NEW GAME', () => this.newGame()), button('KEEP LOOKING'));
+        const dialog = createMenu({ id, dismissable: false, onHide: popMenu, items });
+        pushMenu(id);
+    }
 }
 `;

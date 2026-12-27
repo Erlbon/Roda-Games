@@ -1,6 +1,7 @@
 // FreeCell: woven baize felt table, clean toolbar clearance margin so right-side buttons never overlap cards,
 // and Roda palette highlights. The 1920s Art Deco deck comes from cards.mjs.
-// A refused move says why, and lifting a whole column no longer counts that column as spare room.
+// A refused move says why, a lost game is announced, and lifting a whole column no longer counts that
+// column as spare room.
 export default function (html, { swap, between }) {
     let out = between(html, `function isMoveLegal(target)`, `// Is the tail of \`stack\``, `// Why the hand cannot go on \`target\`, or null when it can.
 function moveProblem(target)
@@ -37,6 +38,42 @@ function isMoveLegal(target)
 }
 
 `);
+    // The demo's solver also judges the player's position: running out of positions proves the game lost.
+    out = between(out, `// True if any *meaningful* legal move`, `///////////////////////////////////////////////////////////////////////////////
+function snapshot()`, `let lostWatch = null;
+
+function positionKey() { return cardStacks.map(s => s.cards.map(c => c.suit * 13 + c.value)).join('|'); }
+
+function startLostSearch()
+{
+    const solver = FreecellSolver.createSolver(
+        cardStacks.map(s => s.cards.map(c => c.suit * 13 + c.value)), { expandCap: 20000 });
+    return () =>
+    {
+        if (!solver.step(100)) return undefined;
+        const result = solver.getResult();
+        return result.won ? false : result.exhausted ? true : null;
+    };
+}
+
+`);
+    out = swap(out, `checkWin(); checkLoss();`, `checkWin();`);
+    out = swap(out, `checkWin(); checkLoss();`, `checkWin();`);
+    out = swap(out, `result = { moves: buildPath(best.hash), won: false, nodes: expansions };
+            return result !== null;`, `result = { moves: buildPath(best.hash), won: false, exhausted: true, nodes: expansions };
+            return result !== null;`);
+    out = swap(out, `    history = new CardHistory({ serialize: snapshot, deserialize: loadState });
+`, `    history = new CardHistory({ serialize: snapshot, deserialize: loadState });
+    lostWatch = new LostWatch({ position: positionKey, start: startLostSearch, history, newGame: () => newGame() });
+`);
+    out = swap(out, `    history.reset();   // clear undo/redo and seed the initial snapshot
+`, `    history.reset();   // clear undo/redo and seed the initial snapshot
+    if (lostWatch) lostWatch.reset();
+`);
+    out = swap(out, `    updateCardTweens(cardStacks);
+`, `    updateCardTweens(cardStacks);
+    if (!isDemoMode() && isPlaying() && !won && handStack.isEmpty() && !isMenuVisible()) lostWatch.update();
+`);
     // The column being lifted is not empty until the move is done.
     out = swap(out, `if (s === target || !s.isEmpty()) continue;`, `if (s === target || s === pickupOrigin || !s.isEmpty()) continue;`);
     out = swap(out, `if (!placedTarget) handStack.moveManyToStack(hit.stack);   // put it back`, `if (!placedTarget)
@@ -66,7 +103,6 @@ function isMoveLegal(target)
     out = swap(out, `icon:     '🎉',`, `icon:     '◆',`);
     out = swap(out, `    setMenuTheme({accent:'#33cc66', font:'Tahoma, Geneva, sans-serif'});
 `, '');
-    out = swap(out, `        titleFx: {fill:'shine', color:'#3c6'},
+    return swap(out, `        titleFx: {fill:'shine', color:'#3c6'},
 `, '');
-    return swap(out, `icon:     '😶',`, `icon:     '◇',`);
 }
