@@ -1,7 +1,56 @@
 // Klondike: woven baize felt table, clean toolbar clearance margin so right-side buttons never overlap cards,
 // and Roda palette highlights. The 1920s Art Deco deck comes from cards.mjs.
-export default function (html, { swap }) {
-    let out = swap(html, `canvasClearColor = new Color().setHex('#264d40');   // felt green`, `canvasClearColor = RODA_FELT;`);
+// A refused move says why, in the words cards.mjs gives every card game.
+export default function (html, { swap, between }) {
+    let out = between(html, `function isMoveLegal(target)`, `// Is the tail of \`stack\``, `// Why the hand cannot go on \`target\`, or null when it can.
+function moveProblem(target)
+{
+    const bottom = handStack.bottomCard();
+    const top = target.topCard();
+
+    if (target.type === StackType.Foundation)
+        return foundationProblem(top, bottom, handStack.cards.length);
+
+    if (target.type === StackType.Cascade)
+    {
+        if (top) return columnProblem(top, bottom);
+        return bottom.value === RANK_KING ? null : 'Only a King can start an empty column.';
+    }
+
+    return 'Cards cannot go back on the stock or the waste.';
+}
+
+function isMoveLegal(target)
+{
+    return !!target && !handStack.isEmpty() && !moveProblem(target);
+}
+
+`);
+    out = swap(out, `            sndInvalid.play(stockStack.pos);
+`, `            sndInvalid.play(stockStack.pos);
+            sayWhy('No more passes through the stock in this game.');
+`);
+    out = swap(out, `if (!placedTarget) handStack.moveManyToStack(hit.stack);   // put it back`, `if (!placedTarget)
+                    {
+                        handStack.moveManyToStack(hit.stack);   // put it back
+                        sayWhy('The ' + cardName(hit.card) + ' cannot go to a foundation yet.');
+                    }`);
+    out = swap(out, `                hit.stack.moveManyToStack(handStack, hit.card);
+            }
+`, `                hit.stack.moveManyToStack(handStack, hit.card);
+            }
+            else
+            {
+                sndInvalid.play(hit.card.pos);
+                sayWhy(!hit.card.faceUp ? 'A face-down card turns over once the cards on it are moved.'
+                    : hit.stack.type === StackType.Cascade ? NOT_A_RUN
+                    : 'Only the top card can be taken from there.');
+            }
+`);
+    out = between(out, `        let target = null, bestArea = 0;`, `        const placed = target !== null;`, `        const { target, aimed } = cardDropAt(cardStacks, head, pickupOrigin, isMoveLegal);
+        if (!target && aimed) sayWhy(moveProblem(aimed));
+`);
+    out = swap(out, `canvasClearColor = new Color().setHex('#264d40');   // felt green`, `canvasClearColor = RODA_FELT;`);
     out = swap(out, `cameraFit(vec2(0, (topY + bottomY)/2), vec2(cardsW, topY - bottomY),
         { top: TOP_MARGIN, right: 1, bottom: 1, left: 1 });`, `cameraFit(vec2(0, (topY + bottomY)/2), vec2(cardsW, topY - bottomY),
         { top: TOP_MARGIN, right: 6.2, bottom: 1, left: 1.5 });`);
