@@ -66,7 +66,7 @@ function paintGoStone(tile, side) {
 }
 
 function bakeGoSprites() {
-    initDrawToTexture(4);
+    if (!atlasCtx) initDrawToTexture(4);
     const th = RodaTheme.get();
     const look = RODA_GO[th];
     const wood = RodaMaterials.WOOD_PRESETS[th] || RodaMaterials.WOOD_PRESETS.tactile;
@@ -144,7 +144,7 @@ function drawStone(pos, stoneColor, scale)
         `            const ghostColor = rodaStoneCol(currentPlayer);
             ghostColor.a = alpha;
 `);
-    out = swap(out, `drawTile(pos, vec2(STONE_RADIUS), icons.circle, ghostColor);`, `drawTile(pos, vec2(STONE_RADIUS), goDotSprite, ghostColor);`);
+    out = out.replaceAll('icons.circle', 'goDotSprite');
     out = swap(out, `const turnColor = currentPlayer === STONE_BLACK ? rgb(0.85, 0.85, 0.85) : rgb(1, 1, 1);
         drawTextScreen(turnText, vec2(20, 102), 26, turnColor, 4, BLACK, 'left');`,
         `RodaTheme.hud(turnText, vec2(20, 102), 26, RodaTheme.color('text'), 'left');`);
