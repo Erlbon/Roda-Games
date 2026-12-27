@@ -1,4 +1,4 @@
-New in 1.1.2:
+New in 1.1.4:
 
 - **Fixed black-square graphics** in Pegball, Match Three, Go, Capture Go, Checkers and Bobble Pop.
 
